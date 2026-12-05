@@ -1,7 +1,6 @@
 # media-watcher-lite
 
-Die modulare Ausgabe von [media-watcher](https://github.com/zer0de-r00tSec/zer0-media-watcher-full) – ohne
-NFO-Trade, jeder Teil als Modul, mit Installer für Docker (auch Unraid) und systemd.
+Die modulare Ausgabe von [media-watcher](https://github.com/zer0de-r00tSec/zer0-media-watcher-full) – jeder Teil als Modul, mit Installer für Docker (auch Unraid) und systemd.
 
 **Schnellstart:** Release-ZIP von der [Releases-Seite](https://github.com/zer0de-r00tSec/zer0s-media-watcher-lite/releases)
 laden (oder selbst bauen: `scripts/package.sh`), entpacken, `sudo ./install.sh` – Details in
