@@ -1,0 +1,42 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>media-watcher-lite</Name>
+  <Repository>ghcr.io/zer0de-r00tsec/zer0s-media-watcher-lite:latest</Repository>
+  <Network>bridge</Network>
+  <Shell>bash</Shell>
+  <Privileged>false</Privileged>
+  <Overview>Lädt passende Releases per FTPS von der Site (oder erkennt FTPRush-Downloads), prüft SFV, entpackt, encodiert optional nach x265, benennt per FileBot um und verschiebt in die Plex-Bibliothek auf einem anderen Server.</Overview>
+  <WebUI>http://[IP]:[PORT:8080]/</WebUI>
+  <Icon>https://raw.githubusercontent.com/zer0de-r00tSec/zer0s-media-watcher-lite/main/assets/icon.png</Icon>
+  <Config Name="WebUI" Target="8080" Default="8085" Mode="tcp" Type="Port" Display="always" Required="true">8085</Config>
+  <Config Name="Config" Target="/config" Default="/mnt/user/appdata/media-watcher-lite" Mode="rw" Type="Path" Display="always" Required="true">/mnt/user/appdata/media-watcher-lite</Config>
+  <Config Name="FileBot-Daten (Lizenz)" Target="/data" Default="/mnt/user/appdata/media-watcher/filebot" Mode="rw" Type="Path" Display="always" Required="true">/mnt/user/appdata/media-watcher/filebot</Config>
+  <Config Name="Downloads" Target="/media" Default="/mnt/user/downloads" Mode="rw" Type="Path" Display="always" Required="true" Description="Share mit incoming/ (FTPRush-Ziel)">/mnt/user/downloads</Config>
+  <Config Name="Remote-Mounts (Plex-Server)" Target="/dest" Default="/mnt/remotes" Mode="rw,slave" Type="Path" Display="always" Required="true" Description="Unassigned-Devices-Mounts der Plex-Shares">/mnt/remotes</Config>
+  <Config Name="PUID" Target="PUID" Default="99" Mode="" Type="Variable" Display="advanced" Required="true">99</Config>
+  <Config Name="PGID" Target="PGID" Default="100" Mode="" Type="Variable" Display="advanced" Required="true">100</Config>
+  <Config Name="TZ" Target="TZ" Default="Europe/Berlin" Mode="" Type="Variable" Display="advanced" Required="false">Europe/Berlin</Config>
+  <Config Name="Telegram Bot-Token" Target="MW_TELEGRAM_TOKEN" Default="" Mode="" Type="Variable" Display="always" Required="false" Mask="true"></Config>
+  <Config Name="Telegram Chat-ID" Target="MW_TELEGRAM_CHAT_ID" Default="" Mode="" Type="Variable" Display="always" Required="false"></Config>
+  <Config Name="FileBot-Lizenz" Target="MW_FILEBOT_LICENSE" Default="/config/FileBot_License.psm" Mode="" Type="Variable" Display="always" Required="false" Description="Pfad zur .psm-Datei im Container; wird beim Start aktiviert">/config/FileBot_License.psm</Config>
+  <Config Name="FTP aktiv (Override)" Target="MW_FTP_ENABLED" Default="" Mode="" Type="Variable" Display="advanced" Required="false" Description="leer lassen = Schalter in der Weboberfläche gilt; true/false = fest überschreiben"></Config>
+  <Config Name="FTP Host" Target="MW_FTP_HOST" Default="" Mode="" Type="Variable" Display="always" Required="false"></Config>
+  <Config Name="FTP Port" Target="MW_FTP_PORT" Default="21" Mode="" Type="Variable" Display="always" Required="false">21</Config>
+  <Config Name="FTP User" Target="MW_FTP_USER" Default="" Mode="" Type="Variable" Display="always" Required="false"></Config>
+  <Config Name="FTP Passwort" Target="MW_FTP_PASS" Default="" Mode="" Type="Variable" Display="always" Required="false" Mask="true"></Config>
+  <Config Name="IRC Server-Passwort" Target="MW_IRC_PASS" Default="" Mode="" Type="Variable" Display="advanced" Required="false" Mask="true"></Config>
+  <Config Name="IRC NickServ-Passwort" Target="MW_IRC_NICKSERV_PASS" Default="" Mode="" Type="Variable" Display="advanced" Required="false" Mask="true"></Config>
+  <Config Name="IRC FiSH-Schlüssel" Target="MW_IRC_FISH_KEY" Default="" Mode="" Type="Variable" Display="advanced" Required="false" Mask="true" Description="Blowfish-Key des Announce-Channels; für CBC cbc: voranstellen"></Config>
+  <Config Name="Web-Passwort" Target="MW_WEB_PASSWORD" Default="" Mode="" Type="Variable" Display="always" Required="false" Mask="true"></Config>
+  <Config Name="Log-Level" Target="MW_LOG_LEVEL" Default="" Mode="" Type="Variable" Display="advanced" Required="false" Description="debug | info | warn | error – leer lassen, dann gilt die Auswahl in der Oberfläche (Log-Seite / Einstellungen)"></Config>
+  <Config Name="Bestand aktiv (Override)" Target="MW_LIBRARY_ENABLED" Default="" Mode="" Type="Variable" Display="advanced" Required="false" Description="leer = Schalter in der Oberfläche (Einstellungen → Bestand); true/false = fest"></Config>
+  <Config Name="Verarbeitung aktiv (Override)" Target="MW_PROCESS_ENABLED" Default="" Mode="" Type="Variable" Display="advanced" Required="false" Description="leer = Schalter in der Oberfläche (Einstellungen → Ablauf); false = reiner Downloader"></Config>
+  <Config Name="MariaDB Host" Target="MW_DB_HOST" Default="" Mode="" Type="Variable" Display="always" Required="false" Description="Bestand: IMDb-Daten, Plex-Abgleich, Dupe-Regeln"></Config>
+  <Config Name="MariaDB Port" Target="MW_DB_PORT" Default="3306" Mode="" Type="Variable" Display="advanced" Required="false">3306</Config>
+  <Config Name="MariaDB Benutzer" Target="MW_DB_USER" Default="mediawatcher" Mode="" Type="Variable" Display="always" Required="false">mediawatcher</Config>
+  <Config Name="MariaDB Passwort" Target="MW_DB_PASS" Default="" Mode="" Type="Variable" Display="always" Required="false" Mask="true"></Config>
+  <Config Name="MariaDB Datenbank" Target="MW_DB_NAME" Default="mediawatcher" Mode="" Type="Variable" Display="advanced" Required="false">mediawatcher</Config>
+  <Config Name="Plex URL" Target="MW_PLEX_URL" Default="" Mode="" Type="Variable" Display="always" Required="false" Description="z. B. http://192.168.1.10:32400 – täglicher Abgleich des Bestands"></Config>
+  <Config Name="Plex Token" Target="MW_PLEX_TOKEN" Default="" Mode="" Type="Variable" Display="always" Required="false" Mask="true" Description="X-Plex-Token (Plex Web → Element → Info → XML anzeigen → Token aus der URL)"></Config>
+  <Config Name="OMDb API-Key" Target="MW_OMDB_KEY" Default="" Mode="" Type="Variable" Display="advanced" Required="false" Mask="true" Description="optional: Rückfall für ganz neue Titel (omdbapi.com, 1.000 Abfragen/Tag frei)"></Config>
+</Container>

@@ -1,0 +1,48 @@
+{{define "head"}}<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>media-watcher</title>
+<link rel="icon" type="image/png" href="/icon.png">
+<style>
+:root{--bg:#14161a;--panel:#1c1f25;--line:#2a2e36;--fg:#e6e8eb;--mute:#8b929c;--acc:#5aa9e6;--ok:#4caf7d;--warn:#e0a83c;--err:#e05a5a}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--fg)}
+a{color:var(--acc);text-decoration:none}
+header{border-bottom:1px solid var(--line);background:var(--panel)}
+.hd{display:flex;align-items:center;gap:26px;max-width:1180px;margin:0 auto;padding:12px 24px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px;color:var(--fg)}
+nav a{color:var(--mute);margin-right:18px}nav a.on,nav a:hover{color:var(--fg)}
+.pills{margin-left:auto;display:flex;gap:8px;align-items:center}
+.pill{font-size:12px;padding:2px 9px;border-radius:10px;background:#262a31;color:var(--mute);white-space:nowrap}
+.pill.ok{color:var(--ok)}.pill.bad{color:var(--err)}.pill.warn{background:var(--warn);color:#000;font-weight:600}
+main{max-width:1180px;margin:0 auto;padding:20px 24px 60px}
+.msg{background:#1f3b57;padding:8px 12px;border-radius:6px;margin-bottom:14px}
+.warnbox{background:#33302a;color:var(--warn);padding:8px 12px;border-radius:6px;margin-bottom:12px;display:flex;gap:12px;align-items:center}
+.errbox{background:#432325;color:var(--err);padding:8px 12px;border-radius:6px;margin-bottom:12px;white-space:pre-wrap}
+.mute{color:var(--mute)}
+button{background:#272b33;color:var(--fg);border:1px solid var(--line);border-radius:5px;padding:4px 11px;cursor:pointer;font:inherit;font-size:13px}
+button:hover{border-color:var(--acc)}button.primary{background:var(--acc);border-color:var(--acc);color:#000;font-weight:600;padding:6px 18px}
+button.link{background:none;border:0;color:var(--mute);padding:2px 6px}button.link:hover{color:var(--fg)}
+form{display:inline}
+input,select,textarea{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:5px;padding:5px 8px;font:inherit}
+textarea{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;width:100%}
+input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--acc)}
+code{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;color:#c9d3df}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.tabs a,.tabs button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;color:var(--mute);padding:8px 14px;font-size:14px}
+.tabs a.on,.tabs button.on{color:var(--fg);border-bottom-color:var(--acc)}
+.tabs .n{font-size:11px;background:#262a31;border-radius:8px;padding:0 6px;margin-left:4px}
+</style></head><body>
+<header><div class="hd">
+<a class="brand" href="/"><img src="/icon.png" width="24" height="24" alt="">media-watcher</a>
+<nav><a href="/" class="{{if eq .Page "index"}}on{{end}}">Übersicht</a><a href="/settings" class="{{if eq .Page "settings"}}on{{end}}">Einstellungen</a><a href="/log" class="{{if eq .Page "logs"}}on{{end}}">Log</a></nav>
+<div class="pills">
+{{if .DryRun}}<span class="pill warn">DRY-RUN</span>{{end}}
+{{if .IRCOn}}{{if .IRC.Connected}}{{if .IRC.Joined}}<span class="pill ok">IRC ● {{range $i, $c := .IRC.Joined}}{{if $i}}, {{end}}{{$c}}{{end}}</span>{{else}}<span class="pill bad" title="{{.IRC.LastErr}}">IRC ● kein Channel</span>{{end}}{{else}}<span class="pill bad" title="{{.IRC.LastErr}}">IRC getrennt</span>{{end}}{{end}}
+{{if .FTPOn}}{{if .PollErr}}<span class="pill bad" title="{{.PollErr}}">FTP Fehler</span>{{else}}<span class="pill ok">FTP</span>{{end}}{{else}}<span class="pill">FTP aus</span>{{end}}
+<span class="pill">{{.Version}}</span></div>
+</div></header><main>
+{{range .Warnings}}<div class="warnbox">⚠ {{.}}</div>{{end}}
+{{if .RestartPending}}<div class="warnbox">Neue Einstellungen warten auf laufende Downloads/Encodes. <form method="post" action="/settings/restart"><button>Jetzt übernehmen</button></form></div>{{end}}
+{{if .Msg}}<div class="msg">{{.Msg}}</div>{{end}}
+{{end}}
+{{define "foot"}}</main></body></html>{{end}}

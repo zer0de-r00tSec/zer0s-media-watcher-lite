@@ -1,0 +1,22 @@
+# media-watcher-lite ohne Modul „Verarbeitung“ (kein FileBot/ffmpeg/unrar) – klein.
+# Läuft als --user PUID:PGID (z. B. 99:100 auf Unraid).
+FROM golang:1.24-bookworm AS build
+WORKDIR /src
+COPY go.mod ./
+COPY cmd ./cmd
+COPY internal ./internal
+ARG VERSION=dev
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" \
+      -o /out/media-watcher ./cmd/media-watcher
+
+FROM debian:bookworm-slim
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates tzdata \
+ && rm -rf /var/lib/apt/lists/*
+COPY --from=build /out/media-watcher /usr/local/bin/media-watcher
+COPY config.example.json /usr/share/media-watcher/config.example.json
+COPY assets/icon.png /usr/share/media-watcher/icon.png
+ENV MW_CONFIG=/config/config.json HOME=/config MW_PROCESS_ENABLED=false
+VOLUME ["/config"]
+EXPOSE 8080
+ENTRYPOINT ["/usr/local/bin/media-watcher"]

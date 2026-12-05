@@ -1,0 +1,36 @@
+# Für Unraid alternativ: deploy/unraid/media-watcher-lite.xml (Docker-Template)
+services:
+  media-watcher-lite:
+    image: ghcr.io/zer0de-r00tsec/zer0s-media-watcher-lite:latest   # oder: build: .
+    container_name: media-watcher-lite
+    restart: unless-stopped
+    environment:
+      - PUID=99
+      - PGID=100
+      - TZ=Europe/Berlin
+      - MW_TELEGRAM_TOKEN=          # Bot-Token (nicht in config.json!)
+      - MW_TELEGRAM_CHAT_ID=
+      - MW_FTP_HOST=
+      - MW_FTP_PORT=21
+      - MW_FTP_USER=
+      - MW_FTP_PASS=
+      - MW_WEB_PASSWORD=            # leer = keine Anmeldung
+      - MW_LOG_LEVEL=               # debug | info | warn | error (leer = Einstellung in der Oberfläche)
+      - MW_PROCESS_ENABLED=         # Modul Verarbeitung: leer = Schalter in der Oberfläche, false = reiner Downloader
+      - MW_DB_HOST=                 # Bestand (MariaDB): leer = aus
+      - MW_DB_USER=mediawatcher
+      - MW_DB_PASS=
+      - MW_DB_NAME=mediawatcher
+      - MW_PLEX_URL=                # z. B. http://192.168.1.10:32400
+      - MW_PLEX_TOKEN=
+      - MW_OMDB_KEY=                # optional
+      - MW_FILEBOT_LICENSE=/config/FileBot_License.psm   # wird beim Start aktiviert
+    volumes:
+      - /mnt/user/appdata/media-watcher:/config
+      - /mnt/user/appdata/media-watcher/filebot:/data
+      # Download-Share: enthält incoming/ (FTPRush) UND den Arbeitsordner -> Rename statt Kopie
+      - /mnt/user/downloads:/media
+      # Unassigned-Devices-Mounts des Plex-Servers (SMB/NFS)
+      - /mnt/remotes:/dest:rw,slave
+    ports:
+      - "8085:8080"

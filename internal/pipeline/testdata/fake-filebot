@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Test-Ersatz für Filebot (-rename <dir> ... --output <out>): verschiebt Videos/Subs nach
+# <out>/Movies/<Titel (Jahr)>/ bzw. <out>/TV Shows/<Serie>/Season 01/
+set -e
+dir=""; out=""; db=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -rename) dir="$2"; shift ;;
+    --output) out="$2"; shift ;;
+    --db) db="$2"; shift ;;
+  esac; shift
+done
+echo "$db" > "$out/.db-used"
+find "$dir" -type f \( -name '*.mkv' -o -name '*.mp4' -o -name '*.srt' -o -name '*.idx' -o -name '*.sub' \) | while read -r f; do
+  b=$(basename "$f")
+  if [ "$db" = "TheTVDB" ]; then t="$out/TV Shows/Test Show/Season 01"; else t="$out/Movies/Test Movie (2024)"; fi
+  mkdir -p "$t"; mv "$f" "$t/$b"
+done

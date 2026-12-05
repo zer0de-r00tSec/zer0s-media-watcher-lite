@@ -1,0 +1,25 @@
+{{template "head" .}}
+<form method="get" action="/log" style="display:flex;gap:8px;margin-bottom:12px;align-items:center">
+<input name="q" id="q" value="{{.Filter}}" placeholder="filtern, z.B. Release-Name oder ERROR" style="flex:1"><button>Filtern</button>
+<label class="mute" style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="live" checked> live</label></form>
+<form method="post" action="/log/level" style="display:flex;gap:8px;margin:-4px 0 12px;align-items:center;font-size:13px">
+<span class="mute">Log-Level</span>
+<select name="level" onchange="this.form.submit()"{{if .LevelLocked}} disabled title="festgelegt per {{.LevelLocked}}"{{end}}>{{range .Levels}}<option value="{{.}}"{{if eq . $.Level}} selected{{end}}>{{.}}</option>{{end}}</select>
+<span class="mute">{{if eq .Level "debug"}}alles, auch Rohzeilen und Einzelschritte{{else if eq .Level "info"}}Normalbetrieb{{else if eq .Level "warn"}}nur Warnungen und Fehler{{else}}nur Fehler{{end}}
+ · Aufbewahrung {{if .Tage}}{{.Tage}} Tag{{if ne .Tage 1}}e{{end}}{{else}}unbegrenzt{{end}}{{if .LevelLocked}} · per {{.LevelLocked}} festgelegt{{end}}</span>
+<button form="logclear" style="margin-left:auto" title="Log-Seite und media-watcher.log leeren">Log löschen</button>
+{{if ne .Level "debug"}}<a class="mute" href="/log?all={{if .Alle}}0{{else}}1{{end}}&amp;q={{.Filter}}">{{if .Alle}}Debug-Zeilen ausblenden{{else}}auch ältere Debug-Zeilen zeigen{{end}}</a>{{end}}</form>
+<form id="logclear" method="post" action="/log/clear" onsubmit="return confirm('Log wirklich löschen (Log-Seite und media-watcher.log)?')"></form>
+<pre id="log" style="background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;font-size:12px;line-height:1.5;overflow:auto;height:75vh;margin:0">{{range .Lines}}{{.}}
+{{else}}Keine Einträge.{{end}}</pre>
+<p class="mute" style="font-size:12px">Neueste Einträge oben. Beim Scrollen nach unten pausiert die Aktualisierung.</p>
+<script>
+(function(){
+ var pre=document.getElementById('log'),live=document.getElementById('live'),q=document.getElementById('q').value;
+ setInterval(function(){
+  if(!live.checked||document.hidden||pre.scrollTop>30)return;
+  fetch('/log?partial=1&q='+encodeURIComponent(q)+(location.search.indexOf('all=1')>=0?'&all=1':'')).then(function(r){return r.ok?r.text():null}).then(function(t){if(t!==null&&pre.textContent!==t)pre.textContent=t||'Keine Einträge.'}).catch(function(){});
+ },3000);
+})();
+</script>
+{{template "foot" .}}

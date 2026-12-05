@@ -1,0 +1,13 @@
+# media-watcher-lite – ohne Verarbeitung (Download, IRC, Bestand, Telegram, Weboberfläche)
+# Wird von install.sh gebaut; das Programm kommt fertig aus bin/. Läuft mit --user PUID:PGID.
+FROM debian:bookworm-slim
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates tzdata \
+ && rm -rf /var/lib/apt/lists/*
+COPY media-watcher /usr/local/bin/media-watcher
+COPY config.example.json /usr/share/media-watcher/config.example.json
+COPY icon.png /usr/share/media-watcher/icon.png
+ENV MW_CONFIG=/config/config.json HOME=/config
+VOLUME ["/config"]
+EXPOSE 8080
+ENTRYPOINT ["/usr/local/bin/media-watcher"]

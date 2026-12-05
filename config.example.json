@@ -1,0 +1,361 @@
+{
+  "config_version": 2,
+  "watch_root": "/media/incoming",
+  "work_dir": "/media/.media-watcher",
+  "state_file": "/config/state.json",
+  "complete_marker": "[VOLLSTÄNDIG",
+  "scan_interval_sec": 10,
+  "settle_sec": 15,
+  "dry_run": true,
+  "workers": 3,
+  "encode_workers": 2,
+  "encode_nice": 10,
+  "umask": "0000",
+  "ignore_keywords": [
+    "proof",
+    "sample"
+  ],
+  "sections": {
+    "Dokus": "docu_series",
+    "Filme": "movie",
+    "Filme-4K": "movie4k",
+    "Serien": "series"
+  },
+  "profiles": {
+    "anime_movie": {
+      "db": "TheMovieDB",
+      "dest": "/dest/NAS_Filme/Movies",
+      "encode": {
+        "mode": "x265",
+        "skip_codecs": [
+          "hevc",
+          "av1"
+        ],
+        "skip_hdr": true,
+        "keep_if_larger": true,
+        "threads": 6,
+        "crf": 18,
+        "preset": "slow",
+        "ten_bit": true,
+        "tune": "animation",
+        "nvenc_cq": 19,
+        "nvenc_preset": "p7",
+        "extra_args": null
+      }
+    },
+    "anime_series": {
+      "db": "TheTVDB",
+      "dest": "/dest/NAS_Serien/TV Shows",
+      "encode": {
+        "mode": "x265",
+        "skip_codecs": [
+          "hevc",
+          "av1"
+        ],
+        "skip_hdr": true,
+        "keep_if_larger": true,
+        "threads": 6,
+        "crf": 18,
+        "preset": "slow",
+        "ten_bit": true,
+        "tune": "animation",
+        "nvenc_cq": 19,
+        "nvenc_preset": "p7",
+        "extra_args": null
+      }
+    },
+    "docu_movie": {
+      "db": "TheMovieDB",
+      "dest": "/dest/NAS_Filme/Movies",
+      "encode": {
+        "mode": "x265",
+        "skip_codecs": [
+          "hevc",
+          "av1"
+        ],
+        "skip_hdr": true,
+        "keep_if_larger": true,
+        "threads": 6,
+        "crf": 18,
+        "preset": "slow",
+        "ten_bit": true,
+        "tune": "",
+        "nvenc_cq": 19,
+        "nvenc_preset": "p7",
+        "extra_args": null
+      }
+    },
+    "docu_series": {
+      "db": "TheTVDB",
+      "dest": "/dest/NAS_Dokus/TV Shows",
+      "encode": {
+        "mode": "x265",
+        "skip_codecs": [
+          "hevc",
+          "av1"
+        ],
+        "skip_hdr": true,
+        "keep_if_larger": true,
+        "threads": 6,
+        "crf": 18,
+        "preset": "slow",
+        "ten_bit": true,
+        "tune": "",
+        "nvenc_cq": 19,
+        "nvenc_preset": "p7",
+        "extra_args": null
+      }
+    },
+    "movie": {
+      "db": "TheMovieDB",
+      "dest": "/dest/NAS_Filme/Movies",
+      "encode": {
+        "mode": "x265",
+        "skip_codecs": [
+          "hevc",
+          "av1"
+        ],
+        "skip_hdr": true,
+        "keep_if_larger": true,
+        "threads": 6,
+        "crf": 18,
+        "preset": "slow",
+        "ten_bit": true,
+        "tune": "",
+        "nvenc_cq": 19,
+        "nvenc_preset": "p7",
+        "extra_args": null
+      }
+    },
+    "movie4k": {
+      "db": "TheMovieDB",
+      "dest": "/dest/NAS_Filme-4K/Movies",
+      "encode": {
+        "mode": "never",
+        "skip_codecs": [
+          "hevc",
+          "av1"
+        ],
+        "skip_hdr": true,
+        "keep_if_larger": true,
+        "threads": 6,
+        "crf": 18,
+        "preset": "slow",
+        "ten_bit": true,
+        "tune": "",
+        "nvenc_cq": 19,
+        "nvenc_preset": "p7",
+        "extra_args": null
+      }
+    },
+    "series": {
+      "db": "TheTVDB",
+      "dest": "/dest/NAS_Serien/TV Shows",
+      "encode": {
+        "mode": "x265",
+        "skip_codecs": [
+          "hevc",
+          "av1"
+        ],
+        "skip_hdr": true,
+        "keep_if_larger": true,
+        "threads": 6,
+        "crf": 18,
+        "preset": "slow",
+        "ten_bit": true,
+        "tune": "",
+        "nvenc_cq": 19,
+        "nvenc_preset": "p7",
+        "extra_args": null
+      }
+    }
+  },
+  "classify": {
+    "enabled": true,
+    "override": true,
+    "kind_profiles": {
+      "anime_movie": "anime_movie",
+      "anime_series": "anime_series",
+      "docu_movie": "docu_movie",
+      "docu_series": "docu_series",
+      "movie": "movie",
+      "movie4k": "movie4k",
+      "series": "series"
+    }
+  },
+  "subs": {
+    "forced_only": true,
+    "langs": [
+      "de",
+      "ger",
+      "german",
+      "deu",
+      "deutsch"
+    ]
+  },
+  "cleanup": {
+    "extensions": [
+      ".rar",
+      ".sfv",
+      ".nfo",
+      ".nzb",
+      ".jpg",
+      ".jpeg",
+      ".png",
+      ".diz",
+      ".chk",
+      ".log",
+      ".url",
+      ".txt",
+      ".exe"
+    ],
+    "dirs": [
+      "proof",
+      "sample",
+      "covers",
+      "subs"
+    ]
+  },
+  "tools": {
+    "extractor": "unrar",
+    "filebot": "filebot",
+    "ffmpeg": "ffmpeg",
+    "ffprobe": "ffprobe"
+  },
+  "filebot": {
+    "lang": "de",
+    "format": "{plex}",
+    "non_strict": true,
+    "extra_args": null
+  },
+  "transfer": {
+    "conflict": "skip"
+  },
+  "telegram": {
+    "enabled": false,
+    "token": "",
+    "chat_id": "",
+    "notify_success": false
+  },
+  "web": {
+    "listen": ":8080",
+    "user": "",
+    "password": ""
+  },
+  "ftp": {
+    "enabled": true,
+    "host": "",
+    "port": 11223,
+    "user": "",
+    "password": "",
+    "tls": "explicit",
+    "insecure_skip_verify": true,
+    "protect_data": true,
+    "passive_use_host": true,
+    "timeout_sec": 60,
+    "poll_interval_sec": 60,
+    "connections": 1,
+    "backfill": false,
+    "complete_regex": "(?i)\\d+F\\s*-\\s*COMPLETE",
+    "skip_dirs": [
+      "sample",
+      "proof",
+      "extras",
+      "extra",
+      "featurettes",
+      "covers"
+    ],
+    "poll": false,
+    "archive_root": "/_ARCHIVE",
+    "skip_files": [
+      "*.nfo",
+      "*.nzb",
+      "*.jpg",
+      "*.png",
+      "*-missing",
+      "*.bad",
+      "*.url",
+      "*.diz"
+    ],
+    "skip_nuked": true,
+    "exclude": null,
+    "min_free_gb": 50,
+    "state_file": "/config/downloads.json",
+    "sections": [
+      {
+        "enabled": true,
+        "remote": "/MOVIE-DE-1080p",
+        "local": "Filme",
+        "filters": [
+          "/(?i)(?=.*german)(?=.*202[0-9])(?=.*[._-](bluray|web)[._-])/"
+        ],
+        "exclude": null
+      },
+      {
+        "enabled": false,
+        "remote": "/MOVIE-DE-HEVC-4K",
+        "local": "Filme-4K",
+        "filters": [
+          "/(?i)(?=.*german)(?=.*202[0-9])(?=.*[._-](bluray|web)[._-])/"
+        ],
+        "exclude": null
+      },
+      {
+        "enabled": false,
+        "remote": "/TV-DE-720p",
+        "local": "Serien",
+        "filters": [
+          "/(?i)(?=.*german)/"
+        ],
+        "exclude": null
+      },
+      {
+        "enabled": false,
+        "remote": "/DOKU-DE-720p",
+        "local": "Dokus",
+        "filters": [
+          "/(?i)(?=.*german)/"
+        ],
+        "exclude": null
+      }
+    ]
+  },
+  "irc": {
+    "enabled": false,
+    "server": "",
+    "port": 6697,
+    "tls": true,
+    "insecure": true,
+    "nick": "mwbot",
+    "channels": null,
+    "bots": [
+      "[BOT]"
+    ],
+    "site_invite": true,
+    "connect_commands": null,
+    "new_regex": "",
+    "complete_regex": ""
+  },
+  "library": {
+    "enabled": false,
+    "db": {
+      "host": "192.168.1.10",
+      "port": 3306,
+      "user": "mediawatcher",
+      "name": "mediawatcher"
+    },
+    "imdb_hour": 3,
+    "plex_url": "http://192.168.1.10:32400",
+    "plex_hour": 4,
+    "min_rating": 0,
+    "min_votes": 0,
+    "unrated": "grab",
+    "exclude_genres": [],
+    "series_from_s01": true,
+    "unknown_source": "bluray",
+    "sections": {
+      "Filme-4K": { "mode": "global", "kind": "movie4k" },
+      "Dokus": { "mode": "own", "kind": "docu", "allow_genres": ["Documentary", "History"], "unrated": "grab", "series_from_s01": false }
+    }
+  }
+}

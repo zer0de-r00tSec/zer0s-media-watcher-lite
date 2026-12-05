@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Test-Ersatz für unrar: das "Archiv" ist eine Manifest-Datei mit Zeilen "ziel|quelle".
+# Aufruf: fake-unrar x -o+ -idq -y <archiv> <dest>/
+set -e
+archive="${@: -2:1}"; dest="${@: -1}"
+grep -q FAIL "$archive" && { echo "CRC failed in $archive" >&2; exit 3; }
+while IFS='|' read -r name src; do
+  [ -z "$name" ] && continue
+  mkdir -p "$(dirname "$dest/$name")"
+  cp "$src" "$dest/$name"
+done < "$archive"

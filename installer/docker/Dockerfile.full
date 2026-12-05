@@ -1,0 +1,20 @@
+# media-watcher-lite – mit Modul „Verarbeitung“ (FileBot, ffmpeg, unrar)
+# Wird von install.sh gebaut; das Programm kommt fertig aus bin/.
+FROM rednoah/filebot:latest
+USER root
+RUN set -eux; \
+    if [ -f /etc/apt/sources.list.d/ubuntu.sources ]; then \
+      sed -i 's/^Components: .*/Components: main restricted universe multiverse/' /etc/apt/sources.list.d/ubuntu.sources; \
+    fi; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends ffmpeg ca-certificates tzdata; \
+    apt-get install -y --no-install-recommends unrar || apt-get install -y --no-install-recommends unar; \
+    rm -rf /var/lib/apt/lists/*
+COPY media-watcher /usr/local/bin/media-watcher
+COPY config.example.json /usr/share/media-watcher/config.example.json
+COPY icon.png /usr/share/media-watcher/icon.png
+ENV PUID=99 PGID=100 MW_CONFIG=/config/config.json
+VOLUME ["/config", "/data"]
+EXPOSE 8080
+# run-as-user stammt aus dem FileBot-Image und wechselt auf PUID/PGID
+ENTRYPOINT ["/opt/bin/run-as-user", "/usr/local/bin/media-watcher"]

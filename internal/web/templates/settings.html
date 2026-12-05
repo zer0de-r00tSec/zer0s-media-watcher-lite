@@ -1,0 +1,241 @@
+{{template "head" .}}
+<style>
+.panel{display:none}.panel.on{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px 18px;margin-bottom:14px}
+.card h3{margin:0 0 4px;font-size:14px}
+.hint{color:var(--mute);font-size:12.5px;margin:2px 0 12px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px 16px}
+.g label,.f{display:flex;flex-direction:column;gap:4px;color:var(--mute);font-size:12.5px}
+.g input:not([type=checkbox]),.g select{width:100%}
+label.cb{flex-direction:row!important;align-items:center;gap:8px;color:var(--fg)!important;font-size:14px!important;align-self:end;padding-bottom:5px}
+.wide{grid-column:1/-1}
+.sec{display:grid;grid-template-columns:auto 1fr 150px auto;gap:10px 14px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.sec:first-of-type{border-top:0}.sec textarea{grid-column:2/-1}
+.sec input[name$=remote]{font-family:ui-monospace,Consolas,monospace}
+.sec.off{opacity:.55}
+.prof{display:grid;grid-template-columns:120px 1fr 130px 110px 70px 110px;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.prof:first-of-type{border-top:0}.prof b{font-weight:500}
+.save{position:sticky;bottom:0;background:var(--bg);padding:12px 0;border-top:1px solid var(--line);display:flex;gap:12px;align-items:center;margin-top:6px}
+table{width:100%;border-collapse:collapse;margin-top:10px}td,th{text-align:left;padding:6px 8px;border-top:1px solid var(--line);font-size:13px}th{color:var(--mute);font-weight:500;font-size:12px}
+.ok{color:var(--ok)}.no{color:var(--mute)}
+.lr{padding:12px 0;border-top:1px solid var(--line)}.lr:first-of-type{border-top:0}
+.lr-h{display:grid;grid-template-columns:160px 200px 220px 1fr;gap:10px 14px;align-items:center}
+.lr-h b{font-weight:500}.lr .g{margin-top:10px}.lr.global .g,.lr.off .g{display:none}
+</style>
+{{if .Err}}<div class="errbox">{{.Err}}</div>{{end}}
+{{$c := .C}}{{$locked := .Locked}}
+<div class="tabs" id="tabs">
+<button type="button" data-t="sections">Sections &amp; Filter</button>
+<button type="button" data-t="site">Site &amp; IRC</button>
+<button type="button" data-t="proc">Ablauf</button>
+{{if $c.Process.Enabled}}<button type="button" data-t="dest">Ziele &amp; Encoding</button>{{end}}
+<button type="button" data-t="bestand">Bestand</button>
+<button type="button" data-t="notify">Benachrichtigung</button>
+</div>
+
+<div class="panel" data-p="sections">
+<div class="card"><h3>Filter testen</h3>
+<form method="get" action="/settings" style="display:flex;gap:8px"><input type="hidden" name="t" value="sections">
+<input name="test" value="{{.TestName}}" placeholder="Release-Name" style="flex:1"><button>Testen</button></form>
+{{if .TestName}}<table><tr><th>Section</th><th>Treffer</th><th>erkannt als</th><th>Ziel</th><th>Bestand</th></tr>
+{{range .Tests}}<tr><td><code>{{.Remote}}</code>{{if not .Active}} <span class="no">(aus)</span>{{end}}</td>
+<td>{{if .Problem}}<span style="color:var(--err)">{{.Problem}}</span>{{else if .Nuked}}<span class="no">nein (nuked)</span>{{else if .Match}}<span class="ok">✔ ja</span>{{else}}<span class="no">nein</span>{{end}}</td>
+<td>{{.Kind}}</td><td class="no">{{.Dest}}</td><td class="no">{{.Rules}}</td></tr>{{end}}</table>{{end}}
+</div>
+</div>
+
+<form method="post" action="/settings" id="f">
+<input type="hidden" name="t" id="tfield" value="sections">
+
+<div class="panel" data-p="sections">
+<div class="card"><h3>Sections</h3>
+<p class="hint">Name wie im Announce (<code>[DOKU-DE-720p]</code>) bzw. Ordner auf der Site. Nur die Filter zählen, einer pro Zeile, einer muss passen, leer = alles.
+<code>(?=.*X)</code> muss enthalten, <code>(?!.*X)</code> darf nicht, <code>{YEAR}</code> = aktuelles Jahr.</p>
+<input type="hidden" name="sec_count" value="{{len .Sections}}">
+{{range $i, $s := .Sections}}
+<div class="sec{{if and $s.Remote (not $s.Active)}} off{{end}}">
+<input type="checkbox" name="sec_{{$i}}_enabled" value="1" title="aktiv" {{if and $s.Remote $s.Active}}checked{{end}}>
+<input name="sec_{{$i}}_remote" value="{{$s.Remote}}" placeholder="{{if not $s.Remote}}+ neue Section, z.B. /MOVIE-DE-1080p{{end}}">
+{{if $c.Process.Enabled}}<select name="sec_{{$i}}_local" title="lokaler Ordner">{{range $.Locals}}<option {{if eq . $s.Local}}selected{{end}}>{{.}}</option>{{end}}</select>{{else}}<input name="sec_{{$i}}_local" value="{{$s.Local}}" placeholder="lokaler Ordner" title="lokaler Unterordner (leer = Name der Section)">{{end}}
+{{if $s.Remote}}<label class="cb" style="padding:0;font-size:12.5px!important;color:var(--mute)!important"><input type="checkbox" name="sec_{{$i}}_delete" value="1">löschen</label>{{else}}<span></span>{{end}}
+<span></span><textarea name="sec_{{$i}}_filters" rows="{{add (len $s.Filters) 1}}" placeholder="Filter, z.B. /(?i)(?=.*german)(?=.*1080p)/">{{join $s.Filters}}</textarea>
+</div>{{end}}
+</div>
+</div>
+
+<div class="panel" data-p="site">
+<div class="card"><h3>FTP</h3>
+<div class="g">
+<label class="cb"><input type="checkbox" name="ftp_enabled" value="1" {{if $c.FTP.Enabled}}checked{{end}} {{if index $locked "ftp_enabled"}}disabled{{end}}>Download aktiv</label>
+<label>Host<input name="ftp_host" value="{{$c.FTP.Host}}" {{if index $locked "ftp_host"}}disabled{{end}}></label>
+<label>Port<input name="ftp_port" value="{{$c.FTP.Port}}" {{if index $locked "ftp_port"}}disabled{{end}}></label>
+<label>User<input name="ftp_user" value="{{$c.FTP.User}}" {{if index $locked "ftp_user"}}disabled{{end}}></label>
+<label>Passwort<input value="{{if .HasFTPPass}}✔ aus MW_FTP_PASS{{else}}fehlt: MW_FTP_PASS{{end}}" disabled></label>
+<label>Archiv für Retry<input name="ftp_archive" value="{{$c.FTP.ArchiveRoot}}"></label>
+<label>Verbindungen<input name="ftp_conns" value="{{$c.FTP.Connections}}"></label>
+<label>mind. frei (GB)<input name="ftp_minfree" value="{{$c.FTP.MinFreeGB}}"></label>
+<label>Versuche bis „Incomplete“<input name="ftp_maxtries" value="{{$c.FTP.MaxAttempts}}"></label>
+<label>Pause zwischen Versuchen (s)<input name="ftp_retrydelay" value="{{$c.FTP.RetryDelaySec}}"></label>
+<label class="cb"><input type="checkbox" name="ftp_skipnuked" value="1" {{if $c.FTP.SkipNuked}}checked{{end}}>[NUKED] überspringen</label>
+<label class="wide">Ordner nicht laden (einer pro Zeile)<textarea name="ftp_skipdirs" rows="2">{{join $c.FTP.SkipDirs}}</textarea></label>
+<label class="wide">Dateien nicht laden (Muster; Dotfiles immer)<textarea name="ftp_skipfiles" rows="2">{{join $c.FTP.SkipFiles}}</textarea></label>
+</div>
+<details style="margin-top:12px"><summary class="mute" style="cursor:pointer">Erweitert</summary><div class="g" style="margin-top:10px">
+<label>Verschlüsselung<select name="ftp_tls"><option value="explicit" {{if eq $c.FTP.TLS "explicit"}}selected{{end}}>AUTH TLS</option><option value="none" {{if eq $c.FTP.TLS "none"}}selected{{end}}>keine</option></select></label>
+<label class="cb"><input type="checkbox" name="ftp_protect" value="1" {{if $c.FTP.ProtectData}}checked{{end}}>PROT P</label>
+<label class="cb"><input type="checkbox" name="ftp_insecure" value="1" {{if $c.FTP.InsecureSkipVerify}}checked{{end}}>selbstsign. Zertifikat</label>
+<label class="cb"><input type="checkbox" name="ftp_pasvhost" value="1" {{if $c.FTP.PassiveUseHost}}checked{{end}}>PASV-IP ignorieren</label>
+<label class="cb"><input type="checkbox" name="ftp_pollon" value="1" {{if $c.FTP.Poll}}checked{{end}}>Site zusätzlich abfragen</label>
+<label>Abfrage alle (s)<input name="ftp_poll" value="{{$c.FTP.PollIntervalSec}}"></label>
+<label class="cb"><input type="checkbox" name="ftp_backfill" value="1" {{if $c.FTP.Backfill}}checked{{end}}>Abfrage: Vorhandenes laden</label>
+</div></details>
+</div>
+
+<div class="card"><h3>IRC</h3>
+<p class="hint">[KOMPLETT] im Announce-Channel startet den Download. Ohne IRC wird die Site regelmäßig abgefragt.</p>
+<div class="g">
+<label class="cb"><input type="checkbox" name="irc_enabled" value="1" {{if $c.IRC.Enabled}}checked{{end}}>IRC aktiv</label>
+<label>Server<input name="irc_server" value="{{$c.IRC.Server}}" placeholder="irc.example.net"></label>
+<label>Port<input name="irc_port" value="{{$c.IRC.Port}}"></label>
+<label class="cb"><input type="checkbox" name="irc_tls" value="1" {{if $c.IRC.TLS}}checked{{end}}>SSL/TLS</label>
+<label>Nick<input name="irc_nick" value="{{$c.IRC.Nick}}"></label>
+<label>Announce-Bot(s)<input name="irc_bots" value="{{range $i, $b := $c.IRC.Bots}}{{if $i}}, {{end}}{{$b}}{{end}}" placeholder="[BOT]"></label>
+<label class="cb"><input type="checkbox" name="irc_invite" value="1" {{if $c.IRC.SiteInvite}}checked{{end}}>per FTP SITE INVITE</label>
+<label class="wide">Channels (einer pro Zeile, optional mit Key: <code>#chan key</code>)<textarea name="irc_channels" rows="2">{{join $c.IRC.Channels}}</textarea></label>
+<label>Server-Passwort<input value="{{if .HasIRCPass}}✔ aus MW_IRC_PASS{{else}}– (MW_IRC_PASS){{end}}" disabled></label>
+<label>NickServ<input value="{{if .HasNickServ}}✔ aus MW_IRC_NICKSERV_PASS{{else}}– (MW_IRC_NICKSERV_PASS){{end}}" disabled></label>
+<label>FiSH-Schlüssel<input value="{{if .HasFish}}✔ aus MW_IRC_FISH_KEY{{else}}– (MW_IRC_FISH_KEY){{end}}" disabled></label>
+</div>
+<details style="margin-top:12px"><summary class="mute" style="cursor:pointer">Erweitert</summary><div class="g" style="margin-top:10px">
+<label class="cb"><input type="checkbox" name="irc_insecure" value="1" {{if $c.IRC.Insecure}}checked{{end}}>selbstsign. Zertifikat</label>
+<label class="wide">Befehle nach Login (roh, einer pro Zeile)<textarea name="irc_cmds" rows="2" placeholder="PRIVMSG sitebot :!invite nick pass">{{join $c.IRC.ConnectCommands}}</textarea></label>
+<label class="wide">Muster [NEU] (leer = Standard)<input name="irc_newre" value="{{$c.IRC.NewRegex}}" placeholder="{{.DefaultNew}}"></label>
+<label class="wide">Muster [KOMPLETT] (leer = Standard)<input name="irc_completere" value="{{$c.IRC.CompleteRegex}}" placeholder="{{.DefaultComplete}}"></label>
+</div></details>
+</div>
+</div>
+
+<div class="panel" data-p="proc">
+<div class="card"><h3>Module</h3>
+<p class="hint">Ohne „Verarbeitung“ ist der Watcher ein reiner Downloader: Nach 100 % SFV wird der Release in den Fertig-Ordner verschoben (leer = bleibt im Download-Ordner). Fehlende Programme (unrar, ffmpeg, FileBot) installiert <code>install.sh</code> nach.</p>
+<input type="hidden" name="process_shown" value="1">
+<div class="g">
+<label class="cb"><input type="checkbox" name="process_enabled" value="1" {{if $c.Process.Enabled}}checked{{end}} {{if index $locked "process_enabled"}}disabled{{end}}>Verarbeitung (Entpacken, Encode, FileBot, Transfer)</label>
+<label>Download-Ordner<input value="{{$c.WatchRoot}}" disabled title="über install.sh bzw. config.json"></label>
+{{if not $c.Process.Enabled}}<label>Fertig-Ordner<input name="done_root" value="{{$c.DoneRoot}}" placeholder="leer = im Download-Ordner lassen"></label>{{else}}<input type="hidden" name="done_root" value="{{$c.DoneRoot}}">{{end}}
+</div></div>
+<div class="card"><h3>Ablauf</h3><div class="g">
+<label class="cb"><input type="checkbox" name="dry_run" value="1" {{if $c.DryRun}}checked{{end}} {{if index $locked "dry_run"}}disabled{{end}}>Dry-Run (nichts laden/ändern)</label>
+<label class="cb"><input type="checkbox" name="debug" value="1" {{if $c.Debug}}checked{{end}}>Reiter „Announces“ (Rohzeilen aus dem IRC)</label>
+<label>Log-Level<select name="log_level" {{if index $locked "log_level"}}disabled title="festgelegt per {{index $locked "log_level"}}"{{end}}>{{range $l := $.LogLevels}}<option value="{{$l}}" {{if eq $l $.LogLevel}}selected{{end}}>{{$l}}</option>{{end}}</select></label>
+<label>Logs aufbewahren (Tage, 0 = unbegrenzt)<input type="number" name="log_tage" min="0" max="30" value="{{$c.LogTage}}"></label>
+{{if $c.Process.Enabled}}<input type="hidden" name="proc_fields" value="1">
+<label class="cb"><input type="checkbox" name="classify_enabled" value="1" {{if $c.Classify.Enabled}}checked{{end}}>Art aus Namen erkennen</label>
+<label class="cb"><input type="checkbox" name="classify_override" value="1" {{if $c.Classify.Override}}checked{{end}}>Erkennung vor Ordner</label>
+<label>Ziel existiert<select name="conflict"><option value="skip" {{if eq $c.Transfer.Conflict "skip"}}selected{{end}}>stoppen</option><option value="overwrite" {{if eq $c.Transfer.Conflict "overwrite"}}selected{{end}}>überschreiben</option></select></label>{{end}}
+</div></div>
+{{if $c.Process.Enabled}}
+<div class="card"><h3>Untertitel</h3><div class="g">
+<label class="cb"><input type="checkbox" name="subs_forced" value="1" {{if $c.Subs.ForcedOnly}}checked{{end}}>nur Forced</label>
+<label>Sprachen<input name="subs_langs" value="{{range $i, $l := $c.Subs.Langs}}{{if $i}}, {{end}}{{$l}}{{end}}"></label>
+</div></div>
+<div class="card"><h3>Leistung</h3><div class="g">
+<label>parallele Encodes<input name="encode_workers" value="{{$c.EncodeWorkers}}"></label>
+<label>parallele Jobs<input name="workers" value="{{$c.Workers}}"></label>
+<label>Priorität (nice 0–19)<input name="encode_nice" value="{{$c.EncodeNice}}"></label>
+<label>Ruhezeit vor Start (s)<input name="settle_sec" value="{{$c.SettleSec}}"></label>
+</div></div>{{end}}
+</div>
+
+{{if $c.Process.Enabled}}<div class="panel" data-p="dest">
+<div class="card"><h3>Ziele &amp; Encoding</h3>
+<p class="hint">x265 slow · CRF 18 · 10 Bit ≈ visuell verlustfrei. HEVC/AV1 und HDR werden nie neu encodiert.</p>
+{{range .Profiles}}{{$k := printf "p_%s_" .Name}}
+<div class="prof"><b>{{.Label}}</b>
+<input name="{{$k}}dest" value="{{.P.Dest}}" title="Ziel">
+<select name="{{$k}}mode"><option value="never" {{if eq .P.Encode.Mode "never"}}selected{{end}}>nicht encodieren</option><option value="x265" {{if eq .P.Encode.Mode "x265"}}selected{{end}}>x265</option><option value="nvenc" {{if eq .P.Encode.Mode "nvenc"}}selected{{end}}>NVENC</option></select>
+<select name="{{$k}}preset">{{$pr := .P.Encode.Preset}}{{range $.Presets}}<option {{if eq . $pr}}selected{{end}}>{{.}}</option>{{end}}</select>
+<input name="{{$k}}crf" value="{{.P.Encode.CRF}}" title="CRF">
+<select name="{{$k}}db"><option {{if eq .P.DB "TheMovieDB"}}selected{{end}}>TheMovieDB</option><option {{if eq .P.DB "TheTVDB"}}selected{{end}}>TheTVDB</option></select>
+</div>{{end}}
+</div>
+</div>{{end}}
+
+<div class="panel" data-p="bestand">{{$l := $c.Library}}
+<div class="card"><h3>Bestand (MariaDB)</h3>
+<p class="hint">Erlaubt-Listen greifen nur, wenn sie aktiv sind: Genres = Liste gefüllt, Serien = Haken gesetzt (die Liste pflegst du im Reiter „Bestand“). Gelistete Serien werden mit allen Staffeln geladen, Genre und Rating zählen dort nicht.</p>
+<p class="hint">Vor jedem Download: IMDb-Rating und Genre prüfen, neue Serien nur ab S01, Dupes vermeiden. BluRay schlägt WEB, REPACK ersetzt, PROPER zählt als Dupe, 4K ist eine eigene Sammlung. Passwort, Plex-Token und OMDb-Key nur per Variable.</p>
+<div class="g">
+<label class="cb"><input type="checkbox" name="lib_enabled" value="1" {{if $l.Enabled}}checked{{end}} {{if index $locked "library_enabled"}}disabled{{end}}>Bestand prüfen</label>
+<label>MariaDB-Host<input name="lib_host" value="{{$l.DB.Host}}" placeholder="192.168.1.10" {{if index $locked "db_host"}}disabled{{end}}></label>
+<label>Port<input name="lib_port" value="{{$l.DB.Port}}" {{if index $locked "db_port"}}disabled{{end}}></label>
+<label>Benutzer<input name="lib_user" value="{{$l.DB.User}}" {{if index $locked "db_user"}}disabled{{end}}></label>
+<label>Datenbank<input name="lib_db" value="{{$l.DB.Name}}" {{if index $locked "db_name"}}disabled{{end}}></label>
+<label>Passwort<input value="{{if .HasDBPass}}✔ aus MW_DB_PASS{{else}}fehlt: MW_DB_PASS{{end}}" disabled></label>
+</div></div>
+<div class="card"><h3>Regeln (global)</h3><p class="hint">Gelten für jede Section ohne eigene Regeln (siehe unten).</p><div class="g">
+<label>IMDb mindestens (0 = egal)<input name="lib_minrating" value="{{$l.MinRating}}"></label>
+<label>Stimmen mindestens<input name="lib_minvotes" value="{{$l.MinVotes}}"></label>
+<label>ohne IMDb-Daten / zu wenige Stimmen<select name="lib_unrated"><option value="grab" {{if eq $l.Unrated "grab"}}selected{{end}}>trotzdem laden</option><option value="skip" {{if eq $l.Unrated "skip"}}selected{{end}}>überspringen</option></select></label>
+<label>Nur diese Genres (leer = alle)<input name="lib_allow" value="{{range $i, $g := $l.AllowGenres}}{{if $i}}, {{end}}{{$g}}{{end}}" placeholder="Sci-Fi, Thriller, Crime"></label>
+<label class="cb"><input type="checkbox" name="lib_serienliste" value="1" {{if $l.SeriesAllowOnly}}checked{{end}}>Serien nur von der Serien-Liste</label>
+<label>Genres ausschließen<input name="lib_genres" value="{{range $i, $g := $l.ExcludeGenres}}{{if $i}}, {{end}}{{$g}}{{end}}" placeholder="Horror, Reality-TV"></label>
+<label class="cb"><input type="checkbox" name="lib_s01" value="1" {{if $l.SeriesFromS01}}checked{{end}}>neue Serien nur ab S01 (ohne Serien-Liste)</label>
+<label>Plex-Datei ohne Quelle gilt als<select name="lib_unknown"><option value="bluray" {{if eq $l.UnknownSource "bluray"}}selected{{end}}>BluRay (kein Upgrade)</option><option value="web" {{if eq $l.UnknownSource "web"}}selected{{end}}>WEB (BluRay ersetzt)</option></select></label>
+</div></div>
+<div class="card"><h3>Regeln je Section</h3>
+<p class="hint">Jede Section kann eigene Regeln haben: <b>global</b> = die Regeln oben, <b>eigene</b> = eigene Genres/Rating/Serien-Logik, <b>ohne Prüfung</b> = alles laden, was der Filter durchlässt (wird trotzdem als Bestand gemerkt).
+Die <b>Art</b> legt fest, wie Releases der Section im Bestand zählen: Film, Film 4K (eigene Sammlung, auch ohne 2160p im Namen), Serie oder Doku. „automatisch“ nimmt den Release-Namen{{if $c.Process.Enabled}} bzw. das Profil der Section{{end}}.{{if not $l.Enabled}} <b>Bestand ist aus – die Regeln greifen erst, wenn er an ist.</b>{{end}}</p>
+<input type="hidden" name="lr_count" value="{{len .SecRules}}">
+{{if not .SecRules}}<p class="no">Noch keine Sections eingetragen (Reiter „Sections &amp; Filter“).</p>{{end}}
+{{range $i, $r := .SecRules}}{{$k := printf "lr_%d_" $i}}
+<div class="lr {{$r.R.Mode}}">
+<input type="hidden" name="{{$k}}name" value="{{$r.Name}}">
+<div class="lr-h"><b>{{$r.Name}}</b>
+<select name="{{$k}}mode" class="lr-mode"><option value="global" {{if eq $r.R.Mode "global"}}selected{{end}}>globale Regeln</option><option value="own" {{if eq $r.R.Mode "own"}}selected{{end}}>eigene Regeln</option><option value="off" {{if eq $r.R.Mode "off"}}selected{{end}}>ohne Prüfung</option></select>
+<select name="{{$k}}kind" title="Art">{{range $.Kinds}}<option value="{{.Value}}" {{if eq .Value $r.R.Kind}}selected{{end}}>Art: {{.Label}}</option>{{end}}</select>
+<span class="no">{{if $r.AutoKind}}automatisch = {{$r.AutoKind}} (Profil){{end}}</span></div>
+<div class="g">
+<label>IMDb mindestens (0 = egal)<input name="{{$k}}minrating" value="{{$r.R.MinRating}}"></label>
+<label>Stimmen mindestens<input name="{{$k}}minvotes" value="{{$r.R.MinVotes}}"></label>
+<label>ohne IMDb-Daten / zu wenige Stimmen<select name="{{$k}}unrated"><option value="grab" {{if eq $r.R.Unrated "grab"}}selected{{end}}>trotzdem laden</option><option value="skip" {{if eq $r.R.Unrated "skip"}}selected{{end}}>überspringen</option></select></label>
+<label>Nur diese Genres (leer = alle)<input name="{{$k}}allow" value="{{range $j, $g := $r.R.AllowGenres}}{{if $j}}, {{end}}{{$g}}{{end}}" placeholder="Documentary, History"></label>
+<label>Genres ausschließen<input name="{{$k}}exclude" value="{{range $j, $g := $r.R.ExcludeGenres}}{{if $j}}, {{end}}{{$g}}{{end}}" placeholder="Reality-TV"></label>
+<label class="cb"><input type="checkbox" name="{{$k}}serienliste" value="1" {{if $r.R.SeriesAllowOnly}}checked{{end}}>Serien nur von der Serien-Liste</label>
+<label class="cb"><input type="checkbox" name="{{$k}}s01" value="1" {{if $r.R.SeriesFromS01}}checked{{end}}>neue Serien nur ab S01</label>
+</div></div>{{end}}
+</div>
+<div class="card"><h3>Abgleich</h3>
+<p class="hint">IMDb-Datasets (datasets.imdbws.com) und Plex werden täglich zur eingestellten Stunde abgeglichen (-1 = aus).</p>
+<div class="g">
+<label>IMDb-Import um (Uhr)<input name="lib_imdbhour" value="{{$l.IMDbHour}}"></label>
+<label>Plex-URL<input name="lib_plexurl" value="{{$l.PlexURL}}" placeholder="http://192.168.1.10:32400" {{if index $locked "plex_url"}}disabled{{end}}></label>
+<label>Plex-Abgleich um (Uhr)<input name="lib_plexhour" value="{{$l.PlexHour}}"></label>
+<label>Plex-Token<input value="{{if .HasPlexToken}}✔ aus MW_PLEX_TOKEN{{else}}fehlt: MW_PLEX_TOKEN{{end}}" disabled></label>
+<label>OMDb-Key<input value="{{if .HasOMDb}}✔ aus MW_OMDB_KEY{{else}}optional: MW_OMDB_KEY{{end}}" disabled></label>
+</div></div>
+</div>
+
+<div class="panel" data-p="notify">
+<div class="card"><h3>Telegram</h3><div class="g">
+<label class="cb"><input type="checkbox" name="tg_enabled" value="1" {{if $c.Telegram.Enabled}}checked{{end}}>Fehler melden</label>
+<label class="cb"><input type="checkbox" name="tg_success" value="1" {{if $c.Telegram.NotifySuccess}}checked{{end}}>auch Erfolge</label>
+<label>Token<input value="{{if .HasTGToken}}✔ aus MW_TELEGRAM_TOKEN{{else}}fehlt: MW_TELEGRAM_TOKEN{{end}}" disabled></label>
+</div></div>
+</div>
+
+<div class="save"><button class="primary">Speichern</button><span class="mute">{{if .Busy}}läuft gerade etwas – wird danach übernommen{{else}}wird sofort übernommen{{end}}</span></div>
+</form>
+<script>
+(function(){
+ var q=new URLSearchParams(location.search), t=q.get('t')||location.hash.slice(1)||'sections';
+ function show(n){document.querySelectorAll('#tabs button').forEach(function(b){b.classList.toggle('on',b.dataset.t===n)});
+  document.querySelectorAll('.panel').forEach(function(p){p.classList.toggle("on",p.dataset.p===n)});
+  document.getElementById('tfield').value=n;history.replaceState(null,'','#'+n)}
+ document.querySelectorAll('#tabs button').forEach(function(b){b.onclick=function(){show(b.dataset.t)}});
+ show(t);
+ document.querySelectorAll('.lr-mode').forEach(function(sel){sel.onchange=function(){
+  var row=sel.closest('.lr');row.classList.remove('global','own','off');row.classList.add(sel.value)}});
+})();
+</script>
+{{template "foot" .}}

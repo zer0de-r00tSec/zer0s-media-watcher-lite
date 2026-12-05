@@ -1,0 +1,126 @@
+{{template "head" .}}
+<style>
+.row{background:var(--panel);border:1px solid var(--line);border-radius:8px;margin-bottom:8px}
+.row>summary{list-style:none;display:grid;grid-template-columns:14px 1fr 300px 10px auto;gap:14px;align-items:center;padding:10px 14px;cursor:pointer}
+.row>summary::-webkit-details-marker{display:none}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--mute)}
+.s-run .dot{background:var(--acc);box-shadow:0 0 0 3px #1f3b57}.s-wait .dot{background:var(--warn)}.s-fail .dot{background:var(--err)}.s-done .dot{background:var(--ok)}.s-dry .dot{background:#666}
+.name{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;word-break:break-all}
+.sub{color:var(--mute);font-size:12px;margin-top:2px;font-family:system-ui,sans-serif}
+.stage{font-size:13px}.stage .sub{margin:0}
+.bar{background:#2a2e36;border-radius:3px;height:5px;margin-top:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+.s-fail .stage{color:var(--err)}
+.act{display:flex;gap:6px;justify-content:flex-end}
+.body{padding:0 14px 12px 42px;border-top:1px solid var(--line)}
+.err{color:var(--err);white-space:pre-wrap;font-size:12.5px;margin:10px 0}
+.res{color:var(--mute);font-size:12.5px;margin:8px 0}
+pre{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;font-size:11.5px;line-height:1.5;max-height:280px;overflow:auto;margin:8px 0 0}
+.empty{color:var(--mute);padding:40px;text-align:center;border:1px dashed var(--line);border-radius:8px}
+.tools{margin-left:auto;display:flex;align-items:center;gap:10px}
+</style>
+<div class="tabs">
+<a data-k="aktiv" href="/?tab=aktiv" class="{{if eq .Tab "aktiv"}}on{{end}}">Aktiv<span class="n">{{add (add (index .Counts "run") (index .Counts "wait")) (add (index .Counts "fail") (index .Counts "dry"))}}</span></a>
+<a data-k="fehler" href="/?tab=fehler" class="{{if eq .Tab "fehler"}}on{{end}}">Fehler<span class="n">{{index .Counts "fail"}}</span></a>
+<a data-k="fertig" href="/?tab=fertig" class="{{if eq .Tab "fertig"}}on{{end}}">Fertig<span class="n">{{index .Counts "done"}}</span></a>
+<a data-k="alle" href="/?tab=alle" class="{{if eq .Tab "alle"}}on{{end}}">Alle<span class="n">{{.Total}}</span></a>
+{{if .Debug}}<a data-k="announces" href="/?tab=announces" class="{{if eq .Tab "announces"}}on{{end}}">Announces<span class="n">{{.AnnounceCount}}</span></a>{{end}}
+{{if .HasBestand}}<a data-k="bestand" href="/?tab=bestand" class="{{if eq .Tab "bestand"}}on{{end}}">Bestand</a>{{end}}
+<div class="tools"><form method="post" action="/check"><input type="hidden" name="tab" value="{{.Tab}}"><button class="link" title="{{if .Process}}lokale Ordner{{if .Polling}} und {{end}}{{end}}{{if .Polling}}Site{{end}} jetzt prüfen">↻ prüfen</button></form></div>
+</div>
+<div id="rows">{{template "rows" .}}</div>
+<style>
+.ann{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.ann td,.ann th{padding:7px 10px;border-top:1px solid var(--line);font-size:13px;text-align:left;vertical-align:top}
+.ann th{color:var(--mute);font-weight:500;font-size:12px;border-top:0}
+.ann .rel{font-family:ui-monospace,Consolas,monospace;font-size:12px;word-break:break-all}
+.ann .hit{color:var(--ok)}.ann .miss{color:var(--mute)}.ann .odd{color:var(--warn)}.ann .bad{color:var(--err)}.ann .nw{white-space:nowrap}
+.lfilter{display:flex;gap:8px;align-items:center;margin-bottom:14px}
+.lstat{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin-bottom:16px;font-size:13px}
+.lstat .k{color:var(--mute)}.lstat .ok{color:var(--ok)}.lstat .bad{color:var(--err)}.lstat .warn{color:var(--warn)}
+h3.lh{font-size:14px;margin:22px 0 8px;display:flex;gap:12px;align-items:baseline}
+</style>
+<script>
+(function(){
+ var box=document.getElementById('rows'), tab={{.Tab}};
+ function tick(){
+  if(document.hidden)return;
+  var f=document.activeElement;if(f&&f.closest&&f.closest('#rows')&&/^(INPUT|SELECT|TEXTAREA)$/.test(f.tagName))return;
+  var p=new URLSearchParams(location.search);p.set('partial','1');p.set('tab',tab);p.delete('msg');
+  fetch('/?'+p.toString()).then(function(r){return r.ok?r.text():null}).then(function(h){
+   if(h===null)return;
+   var open={};box.querySelectorAll('details[open]').forEach(function(d){open[d.dataset.id]=d.querySelector('pre')?d.querySelector('pre').scrollTop:0});
+   box.innerHTML=h;
+   box.querySelectorAll('details').forEach(function(d){if(d.dataset.id in open){d.open=true;var p=d.querySelector('pre');if(p)p.scrollTop=open[d.dataset.id]}});
+   var c=box.querySelector('#counts');if(c){['aktiv','fehler','fertig','alle'].forEach(function(k){var e=document.querySelector('.tabs a[data-k='+k+'] .n');if(e)e.textContent=c.dataset[k]})}
+  }).catch(function(){});
+ }
+ setInterval(tick,4000);
+})();
+</script>
+{{template "foot" .}}
+{{define "rows"}}{{if eq .Tab "announces"}}{{template "announces" .}}{{else if eq .Tab "bestand"}}{{template "bestand" .}}{{else}}<span id="counts" hidden data-aktiv="{{add (add (index .Counts "run") (index .Counts "wait")) (add (index .Counts "fail") (index .Counts "dry"))}}" data-fehler="{{index .Counts "fail"}}" data-fertig="{{index .Counts "done"}}" data-alle="{{.Total}}"></span>
+{{range .Rows}}
+<details class="row s-{{.State}}" data-id="{{.ID}}">
+<summary>
+<span class="dot"></span>
+<div><div class="name">{{.Name}}</div><div class="sub">{{.Section}} · vor {{ago .When}}{{if .Took}} · {{.Took}}{{end}}</div></div>
+<div class="stage">{{.Stage}}{{if .Percent}} · {{.Percent}} %{{end}}
+{{if eq .State "run"}}{{if .Percent}}<div class="bar"><i style="width:{{.Percent}}%"></i></div>{{end}}{{end}}
+{{if .Detail}}<div class="sub">{{.Detail}}</div>{{end}}</div>
+<div></div>
+<div class="act">
+{{if eq .State "fail"}}<form method="post" action="/retry"><input type="hidden" name="tab" value="{{$.Tab}}"><input type="hidden" name="id" value="{{.ID}}"><input type="hidden" name="kind" value="{{.Kind}}"><button>Retry</button></form>
+{{if .Conflict}}<form method="post" action="/retry"><input type="hidden" name="tab" value="{{$.Tab}}"><input type="hidden" name="id" value="{{.ID}}"><input type="hidden" name="kind" value="job"><input type="hidden" name="overwrite" value="1"><button title="vorhandene Datei im Ziel ersetzen">Überschreiben</button></form>{{end}}{{end}}
+{{if .Skipped}}<form method="post" action="/retry"><input type="hidden" name="tab" value="{{$.Tab}}"><input type="hidden" name="id" value="{{.ID}}"><input type="hidden" name="kind" value="dl"><button title="Bestandsprüfung übergehen und laden">trotzdem laden</button></form>{{end}}
+{{if ne .State "run"}}<form method="post" action="/forget" onsubmit="return confirm('Aus der Liste entfernen? Dateien bleiben.')"><input type="hidden" name="tab" value="{{$.Tab}}"><input type="hidden" name="id" value="{{.ID}}"><button class="link" title="aus der Liste entfernen">✕</button></form>{{end}}
+</div>
+</summary>
+<div class="body">
+{{if .Error}}<div class="err">{{.Error}}</div>{{end}}
+{{range .Results}}<div class="res">→ {{.}}</div>{{end}}
+{{if .Log}}<pre>{{range .Log}}{{.}}
+{{end}}</pre>{{else}}<div class="res">keine Log-Einträge seit dem letzten Start</div>{{end}}
+</div>
+</details>
+{{else}}<div class="empty">{{if eq .Tab "aktiv"}}Gerade nichts zu tun.{{else}}Keine Einträge.{{end}}</div>{{end}}
+{{end}}{{end}}
+{{define "announces"}}{{if .Announces}}<table class="ann"><tr><th>Zeit</th><th>Typ</th><th>Section</th><th>Release / Zeile</th><th>Ergebnis</th></tr>
+{{range .Announces}}<tr><td class="miss">{{.Time.Format "15:04:05"}}</td><td>{{if eq .Type "complete"}}KOMPLETT{{else if eq .Type "new"}}NEU{{else}}–{{end}}</td>
+<td>{{.Section}}</td><td class="rel">{{.Release}}{{if .From}} <span class="miss">({{.From}})</span>{{end}}</td>
+<td class="{{if .Hit}}hit{{else if eq .Type "?"}}odd{{else}}miss{{end}}">{{.Result}}</td></tr>{{end}}</table>
+<p class="mute" style="font-size:12px">Alle erkannten [NEU]/[KOMPLETT]-Zeilen seit dem letzten Start, neueste oben.</p>
+{{else}}<div class="empty">Seit dem Start kam noch kein Announce an.<br><span style="font-size:12.5px">Siehe Rohzeilen unten.</span></div>{{end}}
+{{if .HasIRC}}<h3 style="font-size:14px;margin:26px 0 8px;display:flex;gap:12px;align-items:baseline">Rohzeilen aus dem IRC <span class="mute" style="font-weight:400;font-size:12.5px">{{if .RawAll}}alle Channels des BNC · <a href="/?tab=announces">nur Announce-Channel</a>{{else}}nur Announce-Channel · <a href="/?tab=announces&raw=all">alle Channels anzeigen</a>{{end}}</span></h3>
+{{if .Raw}}<table class="ann"><tr><th>Zeit</th><th>Channel</th><th>Von</th><th>Text</th></tr>
+{{range .Raw}}<tr><td class="miss">{{.Time.Format "15:04:05"}}</td><td>{{.Channel}}</td><td>{{.From}}</td>
+<td class="rel">{{if .Problem}}<span class="odd">{{.Problem}}</span><br>{{end}}{{.Text}}</td></tr>{{end}}</table>
+{{else}}<div class="empty">Noch keine Zeilen empfangen{{if not .RawAll}} im Announce-Channel – <a href="/?tab=announces&raw=all">alle Channels anzeigen</a>{{end}}.</div>{{end}}{{end}}{{end}}
+{{define "bestand"}}{{with .B}}
+<div class="lstat">
+{{if not .Ready}}<span class="bad">● MariaDB nicht erreichbar</span>{{if .St.DBErr}} <span class="k">{{.St.DBErr}}</span>{{end}}{{else}}<span class="ok">● MariaDB</span>{{end}}
+<span><span class="k">IMDb</span> {{if .St.IMDbRunning}}<span class="warn">lädt …</span>{{else if .St.IMDbErr}}<span class="bad" title="{{.St.IMDbErr}}">Fehler</span>{{else if .St.IMDbLast.IsZero}}<span class="mute">noch nicht geladen</span>{{else}}{{.St.IMDbTitles}} Titel · vor {{ago .St.IMDbLast}}{{end}}
+ <form method="post" action="/bestand/sync"><input type="hidden" name="was" value="imdb"><button class="link" title="Datasets jetzt neu laden">↻</button></form></span>
+<span><span class="k">Plex</span> {{if not .Plex}}<span class="mute">aus (MW_PLEX_URL / MW_PLEX_TOKEN)</span>{{else if .St.PlexRunning}}<span class="warn">gleicht ab …</span>{{else if .St.PlexErr}}<span class="bad" title="{{.St.PlexErr}}">Fehler</span>{{else if .St.PlexLast.IsZero}}<span class="mute">noch nicht abgeglichen</span>{{else}}{{.St.PlexMovies}} Filme · {{.St.PlexEpisodes}} Episoden · vor {{ago .St.PlexLast}}{{end}}
+{{if .Plex}} <form method="post" action="/bestand/sync"><input type="hidden" name="was" value="plex"><button class="link" title="jetzt abgleichen">↻</button></form>{{end}}</span>
+<span class="k" style="margin-left:auto">{{.Rules}}</span>
+</div>
+{{if .St.IMDbErr}}<div class="errbox">IMDb-Import: {{.St.IMDbErr}}</div>{{end}}
+{{if .St.PlexErr}}<div class="errbox">Plex-Abgleich: {{.St.PlexErr}}</div>{{end}}
+{{if .Err}}<div class="errbox">{{.Err}}</div>{{end}}
+<h3 class="lh">Entscheidungen <span class="mute" style="font-weight:400;font-size:12.5px">neueste zuerst</span></h3>
+<div class="lfilter"><form method="get" action="/" class="lfilter" style="margin:0"><input type="hidden" name="tab" value="bestand">
+<select name="bf" onchange="this.form.submit()"><option value="">alle</option><option value="load"{{if eq .Filter "load"}} selected{{end}}>geladen</option><option value="skip"{{if eq .Filter "skip"}} selected{{end}}>übersprungen</option></select>
+<input name="bq" value="{{.Q}}" placeholder="Release, Titel oder tt…" style="width:260px"><button>suchen</button></form></div>
+{{if .Decisions}}<table class="ann"><tr><th>Zeit</th><th>Release</th><th>Entscheidung</th><th>IMDb</th></tr>
+{{range .Decisions}}<tr><td class="nw">{{ago .When}}</td><td class="rel">{{.Name}}<br><span class="miss">{{.Section}}</span></td>
+<td class="{{if eq .Action "skip"}}miss{{else if eq .Status "failed"}}bad{{else}}hit{{end}}">{{if eq .Action "skip"}}übersprungen{{else if eq .Action "upgrade"}}Upgrade{{else if eq .Action "repack"}}REPACK{{else}}geladen{{end}}{{if eq .Status "failed"}} (fehlgeschlagen){{end}}<br><span class="miss" style="font-size:12px">{{.Reason}}</span></td>
+<td class="nw">{{if .TConst}}<a href="https://www.imdb.com/title/{{.TConst}}/" target="_blank" rel="noopener">{{if .IMDbName}}{{.IMDbName}}{{else}}{{.TConst}}{{end}}</a>{{if .Votes}}<br>★ {{.Rating}} <span class="miss">({{.Votes}})</span>{{end}}{{if .Genres}}<br><span class="miss">{{.Genres}}</span>{{end}}{{else}}<span class="miss">–</span>{{end}}</td></tr>{{end}}</table>
+{{else if .Ready}}<div class="empty">Noch keine Entscheidungen{{if or .Filter .Q}} für diesen Filter{{end}}.</div>{{end}}
+<h3 class="lh">Serien-Liste <span class="mute" style="font-weight:400;font-size:12.5px">{{if .ListOnly}}<span class="warn">aktiv</span>: nur diese Serien werden geladen, mit allen Staffeln{{else}}verfolgte Serien, werden komplett geladen – als Erlaubt-Liste: Einstellungen → Bestand{{end}}</span></h3>
+<div class="lfilter"><form method="post" action="/bestand/follow" class="lfilter" style="margin:0"><input name="titel" placeholder="Serientitel wie im Release, z.B. The Last of Us" style="width:320px" required><input name="imdb" placeholder="tt… (optional)" style="width:130px"><button>hinzufügen</button></form>
+{{if .St.PlexLast.IsZero}}{{else}}<form method="post" action="/bestand/follow" style="margin-left:auto" onsubmit="return confirm('Alle Serien aus Plex in die Liste übernehmen?')"><input type="hidden" name="plex" value="1"><button title="alle Serien aus dem Plex-Bestand übernehmen">Serien aus Plex übernehmen</button></form>{{end}}</div>
+{{if .Follows}}<table class="ann"><tr><th>Serie</th><th>IMDb</th><th>seit</th><th></th></tr>
+{{range .Follows}}<tr><td>{{.Title}}</td><td>{{if .TConst}}<a href="https://www.imdb.com/title/{{.TConst}}/" target="_blank" rel="noopener">{{.TConst}}</a>{{else}}<span class="miss">–</span>{{end}}</td><td class="nw">{{ago .Since}}</td>
+<td><form method="post" action="/bestand/follow" onsubmit="return confirm('{{.Title}} nicht mehr verfolgen?')"><input type="hidden" name="weg" value="{{.Norm}}"><button class="link">✕</button></form></td></tr>{{end}}</table>
+{{else if .Ready}}<div class="empty">{{if .ListOnly}}Liste leer – es werden keine Serien geladen.{{else}}Noch keine verfolgten Serien. Serien, die schon in Plex sind, gelten automatisch als bekannt.{{end}}</div>{{end}}
+{{end}}{{end}}
