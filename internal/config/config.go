@@ -180,7 +180,7 @@ type Encode struct {
 	KeepIfLarger bool `json:"keep_if_larger"`
 
 	// x265-Threadpool pro Encode (0 = alle Kerne). Bei 2 parallelen Encodes auf
-	// 16 Threads (Ryzen 7 3800X) bleiben mit 6 noch 4 Threads frei.
+	// einer CPU mit 16 Threads bleiben mit 6 noch 4 Threads frei.
 	Threads int `json:"threads"`
 
 	CRF    int    `json:"crf"`

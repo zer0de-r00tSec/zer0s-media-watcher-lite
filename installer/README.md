@@ -7,7 +7,7 @@
 | `install.sh` | Installer: Neuinstallation, später Menü (Module, Einstellungen, Update, Status, Deinstallation) |
 | `bin/` | fertig gebautes Programm für amd64 und arm64 (kein Go nötig) |
 | `docker/` | Dockerfiles: `slim` (ohne Verarbeitung) und `full` (mit FileBot, ffmpeg, unrar) |
-| `src/` | kompletter Quellcode inkl. Doku in `src/README.md` |
+| `src/` | kompletter Quellcode inkl. Handbuch in `src/docs/HANDBUCH.md` |
 
 ## Module
 
@@ -31,7 +31,7 @@ Modus (*globale Regeln*, *eigene Regeln*, *ohne Prüfung*) und eine Art (*automa
 *Doku*). Eigene Regeln heißt: eigene Genres (erlaubt/ausgeschlossen), Mindest-Rating, Stimmen, Serien-Liste und
 S01-Zwang. *Film 4K* zählt alles der Section zur 4K-Sammlung, auch ohne `2160p` im Namen. Der Filtertest zeigt
 pro Section, welche Regeln greifen. Bestehende Konfigurationen laufen unverändert weiter (alles global).
-Update: `install.sh` erneut aufrufen → *Update*. Details in `src/README.md`.
+Update: `install.sh` erneut aufrufen → *Update*. Details in `src/docs/HANDBUCH.md`.
 
 ## Installieren
 
@@ -89,4 +89,4 @@ bin/media-watcher-linux-amd64 config -config ./config.json set process.enabled:=
 MW_FTP_HOST=… MW_FTP_USER=… MW_FTP_PASS=… bin/media-watcher-linux-amd64 -config ./config.json
 ```
 
-Alle Optionen stehen in `src/README.md`.
+Alle Optionen stehen in `src/docs/HANDBUCH.md`.

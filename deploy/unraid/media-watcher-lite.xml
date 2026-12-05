@@ -10,7 +10,7 @@
   <Icon>https://raw.githubusercontent.com/zer0de-r00tSec/zer0s-media-watcher-lite/main/assets/icon.png</Icon>
   <Config Name="WebUI" Target="8080" Default="8085" Mode="tcp" Type="Port" Display="always" Required="true">8085</Config>
   <Config Name="Config" Target="/config" Default="/mnt/user/appdata/media-watcher-lite" Mode="rw" Type="Path" Display="always" Required="true">/mnt/user/appdata/media-watcher-lite</Config>
-  <Config Name="FileBot-Daten (Lizenz)" Target="/data" Default="/mnt/user/appdata/media-watcher/filebot" Mode="rw" Type="Path" Display="always" Required="true">/mnt/user/appdata/media-watcher/filebot</Config>
+  <Config Name="FileBot-Daten (Lizenz)" Target="/data" Default="/mnt/user/appdata/media-watcher-lite/filebot" Mode="rw" Type="Path" Display="always" Required="true">/mnt/user/appdata/media-watcher-lite/filebot</Config>
   <Config Name="Downloads" Target="/media" Default="/mnt/user/downloads" Mode="rw" Type="Path" Display="always" Required="true" Description="Share mit incoming/ (FTPRush-Ziel)">/mnt/user/downloads</Config>
   <Config Name="Remote-Mounts (Plex-Server)" Target="/dest" Default="/mnt/remotes" Mode="rw,slave" Type="Path" Display="always" Required="true" Description="Unassigned-Devices-Mounts der Plex-Shares">/mnt/remotes</Config>
   <Config Name="PUID" Target="PUID" Default="99" Mode="" Type="Variable" Display="advanced" Required="true">99</Config>

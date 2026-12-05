@@ -820,7 +820,7 @@ adopt_old() {
 	for f in config.json state.json downloads.json FileBot_License.psm .filebot-license.sha256; do
 		[ -f "$old/$f" ] && cp -p "$old/$f" "$CFG_DIR/$f"
 	done
-	ok "übernommen – NFO-Leecher-Einstellungen werden ignoriert"
+	ok "übernommen"
 	if docker container inspect media-watcher >/dev/null 2>&1; then
 		ask_yn x "Alten Container \"media-watcher\" stoppen (sonst laden beide)?" j
 		[ "$x" = 1 ] && docker stop media-watcher >/dev/null && docker update --restart=no media-watcher >/dev/null && ok "alter Container gestoppt (nicht gelöscht)"

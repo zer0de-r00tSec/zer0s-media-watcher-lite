@@ -27,7 +27,7 @@ services:
       - MW_FILEBOT_LICENSE=/config/FileBot_License.psm   # wird beim Start aktiviert
     volumes:
       - /mnt/user/appdata/media-watcher:/config
-      - /mnt/user/appdata/media-watcher/filebot:/data
+      - /mnt/user/appdata/media-watcher-lite/filebot:/data
       # Download-Share: enthält incoming/ (FTPRush) UND den Arbeitsordner -> Rename statt Kopie
       - /mnt/user/downloads:/media
       # Unassigned-Devices-Mounts des Plex-Servers (SMB/NFS)
