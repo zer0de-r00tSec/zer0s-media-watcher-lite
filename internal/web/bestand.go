@@ -31,8 +31,12 @@ type bestandView struct {
 	Err       string
 	// Seiten (20 Einträge je Seite)
 	Page, PrevPage, NextPage int
-	Back                     string // Filter/Suche/Seite für die Rückkehr nach einer Aktion
-	CanForce                 bool   // „trotzdem laden“ möglich (FTP an, kein Dry-Run)
+	// Serien-Liste: Suche über alle Einträge, 20 je Seite
+	FQ                          string
+	FPage, FPrev, FNext, FPages int
+	FTotal                      int
+	Back                        string // Filter/Suche/Seite für die Rückkehr nach einer Aktion
+	CanForce                    bool   // „trotzdem laden“ möglich (FTP an, kein Dry-Run)
 }
 
 // decRow: Entscheidung plus das, was „trotzdem laden“ anbieten kann.
@@ -79,7 +83,7 @@ func (s *Server) bestandData(r *http.Request) *bestandView {
 		v.Page = p
 	}
 	back := url.Values{}
-	for _, k := range []string{"bf", "bq", "bp"} {
+	for _, k := range []string{"bf", "bq", "bp", "fq", "fp"} {
 		if x := r.URL.Query().Get(k); x != "" {
 			back.Set(k, x)
 		}
@@ -103,8 +107,39 @@ func (s *Server) bestandData(r *http.Request) *bestandView {
 		}
 		v.Decisions = append(v.Decisions, row)
 	}
-	if v.Follows, err = s.lib.Follows(ctx); err != nil && v.Err == "" {
+	follows, err := s.lib.Follows(ctx)
+	if err != nil && v.Err == "" {
 		v.Err = err.Error()
+	}
+	v.FQ = strings.TrimSpace(r.URL.Query().Get("fq"))
+	if v.FQ != "" {
+		q := strings.ToLower(v.FQ)
+		var hit []library.Follow
+		for _, f := range follows {
+			if strings.Contains(strings.ToLower(f.Title), q) || strings.EqualFold(f.TConst, v.FQ) {
+				hit = append(hit, f)
+			}
+		}
+		follows = hit
+	}
+	v.FTotal = len(follows)
+	v.FPages = (len(follows) + bestandPageSize - 1) / bestandPageSize
+	v.FPage = 1
+	if p, err := strconv.Atoi(r.URL.Query().Get("fp")); err == nil && p > 1 {
+		v.FPage = p
+	}
+	if v.FPages > 0 && v.FPage > v.FPages {
+		v.FPage = v.FPages
+	}
+	if from := (v.FPage - 1) * bestandPageSize; from < len(follows) {
+		to := min(from+bestandPageSize, len(follows))
+		v.Follows = follows[from:to]
+	}
+	if v.FPage > 1 {
+		v.FPrev = v.FPage - 1
+	}
+	if v.FPage < v.FPages {
+		v.FNext = v.FPage + 1
 	}
 	return v
 }
@@ -317,4 +352,49 @@ func (s *Server) bestandFollow(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.bestandBack(w, r, title+" wird verfolgt – alle Staffeln werden geladen.")
+}
+
+// pageURL baut den Link für eine Seite einer der beiden Listen; die jeweils andere
+// Liste behält Filter, Suche und Seite.
+func (v *bestandView) pageURL(key string, page int) string {
+	q := url.Values{"tab": {"bestand"}}
+	set := func(k, val string) {
+		if val != "" {
+			q.Set(k, val)
+		}
+	}
+	set("bf", v.Filter)
+	set("bq", v.Q)
+	set("fq", v.FQ)
+	if v.Page > 1 {
+		q.Set("bp", strconv.Itoa(v.Page))
+	}
+	if v.FPage > 1 {
+		q.Set("fp", strconv.Itoa(v.FPage))
+	}
+	q.Del(key)
+	if page > 1 {
+		q.Set(key, strconv.Itoa(page))
+	}
+	return "/?" + q.Encode()
+}
+
+// DecURL: Seite der Entscheidungen. FolURL: Seite der Serien-Liste.
+func (v *bestandView) DecURL(page int) string { return v.pageURL("bp", page) }
+func (v *bestandView) FolURL(page int) string { return v.pageURL("fp", page) }
+
+// FolPages: Seitenzahlen der Serien-Liste für die Leiste.
+func (v *bestandView) FolPages() []int {
+	out := make([]int, v.FPages)
+	for i := range out {
+		out[i] = i + 1
+	}
+	return out
+}
+
+// FolAllURL: Serien-Liste ohne Suche, erste Seite.
+func (v *bestandView) FolAllURL() string {
+	c := *v
+	c.FQ, c.FPage = "", 1
+	return c.pageURL("fp", 1)
 }
