@@ -5,7 +5,8 @@ COPY go.mod ./
 COPY cmd ./cmd
 COPY internal ./internal
 ARG VERSION=dev
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" \
+ARG BUILD_DATE=
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.version=${VERSION} -X 'main.buildDate=${BUILD_DATE}'" \
       -o /out/media-watcher ./cmd/media-watcher
 
 # ── Runtime: offizielles FileBot-Image + ffmpeg + unrar ──────────────────────

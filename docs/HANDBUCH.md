@@ -333,6 +333,11 @@ die Shares `Filme`, `Filme-4K`, `Serien`, `Dokus` von `NAS` einbinden, „Auto m
 Sie erscheinen unter `/mnt/remotes/NAS_Filme` usw. NFS ist zwischen zwei Unraid-Servern
 meist schneller und robuster als SMB.
 
+Das `dest` im Profil muss **genau** zum Mount-Namen passen (IP bzw. Servername wie in
+Unassigned Devices). `/mnt/remotes` selbst ist nur ein 1-MB-RAM-Ordner: Zeigt `dest` auf einen
+nicht eingehängten Share, bricht der Transfer mit „Ziel nicht eingehängt“ ab, statt mit
+`no space left on device`. Prüfen mit `docker exec media-watcher-lite df -h | grep /dest`.
+
 ### 3. Image
 GitHub Actions baut bei jedem Push auf `main` die Images `ghcr.io/zer0de-r00tsec/zer0s-media-watcher-lite:latest` (mit Verarbeitung) und `:latest-slim` (ohne Verarbeitung, als `--user 99:100` starten)
 (vorher laufen alle Tests). Update: im Docker-Tab „Check for updates“ bzw. `docker pull`.

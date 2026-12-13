@@ -220,6 +220,9 @@ So könnte es aussehen:
 
 Dupes werden immer vermieden: BluRay schlägt WEB, ein REPACK ersetzt das Original, ein PROPER gilt als Dupe.
 
+Unter **Bestand → Entscheidungen** siehst du, was geladen oder übersprungen wurde (20 pro Seite).
+**Liste leeren** löscht nur die übersprungenen Einträge – die geladenen bleiben, daran erkennt das Programm Dupes.
+
 ---
 
 ## 8. Updaten, Module nachrüsten, Deinstallieren
@@ -253,7 +256,8 @@ In der Weboberfläche unter **Log**. Oder auf dem Server:
 - Docker: `docker logs -f media-watcher-lite`
 - nativ: `journalctl -u media-watcher-lite -f`
 
-Mehr Details: Einstellungen → Ablauf → Log-Level auf `debug`.
+Mehr Details: Einstellungen → Ablauf → Log-Level auf `debug`. Bei jedem Start steht oben im Log ein Block mit der laufenden Version.
+In der Übersicht hat jeder Eintrag den Knopf **Log kopieren** – praktisch fürs Issue.
 
 | Problem | Wahrscheinliche Ursache |
 |---------|------------------------|
@@ -261,7 +265,8 @@ Mehr Details: Einstellungen → Ablauf → Log-Level auf `debug`.
 | IRC verbunden, aber keine Releases | Der Channel ist FiSH-verschlüsselt und der Schlüssel fehlt oder ist falsch. Einstellungen → Ablauf → Haken bei *Reiter „Announces“*, dann zeigt die Übersicht dort die rohen IRC-Zeilen. Bei CBC-Schlüsseln `cbc:` davorschreiben. |
 | Ein Feld in den Einstellungen ist grau | Es wird über eine Variable festgelegt. Im Installer unter *Einstellungen eines Moduls neu abfragen* ändern (bzw. im Unraid-Template). |
 | Download startet nicht, wartet ewig | Zu wenig Platz. Er braucht die doppelte Release-Größe plus Reserve (`min_free_gb`, Vorgabe 50 GB). |
-| Release als Dupe übersprungen, du willst ihn aber | In der Übersicht unter *Fertig* auf **Retry** klicken, dann wird er trotzdem geladen. |
+| Release übersprungen, du willst ihn aber | Reiter **Bestand** → beim Eintrag **trotzdem laden …**. Bei Serien geht auch gleich die ganze Staffel oder „Serie aufnehmen“, und fehlende Genres kannst du direkt erlauben. |
+| Transfer bricht ab: „Ziel nicht eingehängt“ | Das Ziel im Profil passt nicht zum Mount (z. B. alte IP statt Servername in Unassigned Devices) oder der Share ist nicht eingehängt. Prüfen mit `docker exec media-watcher-lite df -h \| grep /dest`. |
 | Port 8085 belegt | Installer → *Einstellungen eines Moduls neu abfragen* → Port. |
 | Bestand „nicht bereit“ | MariaDB nicht erreichbar (Host, Port, Passwort prüfen). Bis dahin wird sicherheitshalber alles geladen. |
 

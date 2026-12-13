@@ -14,6 +14,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 
@@ -28,7 +29,26 @@ import (
 	"media-watcher/internal/web"
 )
 
-var version = "dev"
+var (
+	version   = "dev"
+	buildDate = "" // Build-Zeit (per -ldflags), leer = unbekannt
+)
+
+// logBanner schreibt bei jedem Start (auch nach „Einstellungen übernehmen“) einen
+// gut sichtbaren Block mit der laufenden Version ins Log.
+func logBanner(log *slog.Logger) {
+	v := version
+	if len(v) > 7 && !strings.Contains(v, ".") {
+		v = v[:7] // Git-Commit kurz, wie oben in der Oberfläche
+	}
+	line := "════════════════════════════════════════"
+	log.Info(line)
+	log.Info("  media-watcher lite · Version " + v)
+	if buildDate != "" {
+		log.Info("  gebaut " + buildDate)
+	}
+	log.Info(line)
+}
 
 var (
 	logLevel   *slog.LevelVar // aktuelles Log-Level, in der Oberfläche umschaltbar
@@ -99,6 +119,7 @@ type runOpts struct {
 // run startet alle Dienste und liefert true, wenn neu gestartet werden soll.
 func run(parent context.Context, o runOpts) bool {
 	log := o.log
+	logBanner(log)
 	cfg, err := config.Load(o.cfgPath)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
