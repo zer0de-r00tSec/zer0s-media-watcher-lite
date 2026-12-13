@@ -46,7 +46,7 @@ func (l *Library) Recent(ctx context.Context, filter, q string, limit, offset in
 	}
 	args = append(args, limit, offset)
 	r, err := l.db.Query(ctx, `SELECT updated_at, name, section, COALESCE(tconst,''), decision, reason, status,
-  COALESCE(rating,0), COALESCE(votes,0), genres, imdb_title, season, episode FROM mw_releases WHERE `+where+` ORDER BY updated_at DESC LIMIT ? OFFSET ?`, args...)
+  COALESCE(rating,0), COALESCE(votes,0), genres, imdb_title, season, episode, norm, kind FROM mw_releases WHERE `+where+` ORDER BY updated_at DESC LIMIT ? OFFSET ?`, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -55,7 +55,7 @@ func (l *Library) Recent(ctx context.Context, filter, q string, limit, offset in
 		t, _ := time.ParseInLocation("2006-01-02 15:04:05", row.Str(0), time.Local)
 		out = append(out, Decision{When: t, Name: row.Str(1), Section: row.Str(2), TConst: row.Str(3), Action: row.Str(4),
 			Reason: row.Str(5), Status: row.Str(6), Rating: row.Float(7), Votes: int(row.Int(8)), Genres: row.Str(9), IMDbName: row.Str(10),
-			Season: int(row.Int(11)), Episode: int(row.Int(12))})
+			Season: int(row.Int(11)), Episode: int(row.Int(12)), Norm: row.Str(13), Series: row.Str(14) == "series"})
 	}
 	return out, nil
 }
