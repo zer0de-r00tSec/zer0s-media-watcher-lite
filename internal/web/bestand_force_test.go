@@ -64,12 +64,36 @@ func TestBestandZeilenUndSeiten(t *testing.T) {
 	}
 	out := b.String()
 	for _, want := range []string{`class="force"`, `data-series="1"`, `data-season="1"`, `data-episode="7"`, `data-genres="Comedy"`,
-		"Liste leeren", "bp=1", "bp=3", "Seite 2"} {
+		"Liste leeren", "bp=3", "Seite 2", `<td class="tact">`, "Show.<wbr>S01E07"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("fehlt %q", want)
 		}
 	}
 	if strings.Count(out, `class="force"`) != 1 {
 		t.Error("trotzdem laden nur bei übersprungenen Einträgen")
+	}
+}
+
+func TestSerienListeSeiten(t *testing.T) {
+	store, _ := state.Open(filepath.Join(t.TempDir(), "state.json"))
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	s := New(config.Default(), "", store, nil, nil, nil, nil, logbuf.New(10), log, "test")
+	var fs []library.Follow
+	for i := 0; i < 45; i++ {
+		fs = append(fs, library.Follow{Norm: "s" + string(rune('a'+i%26)) + string(rune('a'+i/26)), Title: "Serie " + string(rune('A'+i%26)) + string(rune('a'+i/26))})
+	}
+	v := &bestandView{Ready: true, Page: 1, FPage: 2, FPages: 3, FPrev: 1, FNext: 3, FTotal: 45, Follows: fs[20:40], Filter: "skip"}
+	var b strings.Builder
+	if err := s.tmpl.ExecuteTemplate(&b, "rows", map[string]any{"Tab": "bestand", "B": v}); err != nil {
+		t.Fatal(err)
+	}
+	out := b.String()
+	for _, want := range []string{"<b>2</b>", "fp=3", "45 Serien", "bf=skip"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("fehlt %q", want)
+		}
+	}
+	if u := v.DecURL(2); !strings.Contains(u, "fp=2") || !strings.Contains(u, "bp=2") {
+		t.Errorf("DecURL behält Serien-Seite nicht: %s", u)
 	}
 }

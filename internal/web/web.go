@@ -70,6 +70,17 @@ func ParseLevel(name string) slog.Level {
 
 func New(cfg *config.Config, cfgPath string, store *state.Store, mgr *pipeline.Manager, dl *fetch.Manager, ic *irc.Client, rs Restarter, logs *logbuf.Ring, log *slog.Logger, version string) *Server {
 	funcs := template.FuncMap{
+		// relname: Release-Name mit Umbruchstellen nach . _ - (statt mitten im Wort)
+		"relname": func(n string) template.HTML {
+			var b strings.Builder
+			for _, r := range n {
+				b.WriteString(template.HTMLEscapeString(string(r)))
+				if r == '.' || r == '_' || r == '-' {
+					b.WriteString("<wbr>")
+				}
+			}
+			return template.HTML(b.String())
+		},
 		"ago": func(t time.Time) string {
 			if t.IsZero() {
 				return "–"

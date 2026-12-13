@@ -43,7 +43,9 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:
 .ann{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .ann td,.ann th{padding:7px 10px;border-top:1px solid var(--line);font-size:13px;text-align:left;vertical-align:top}
 .ann th{color:var(--mute);font-weight:500;font-size:12px;border-top:0}
-.ann .rel{font-family:ui-monospace,Consolas,monospace;font-size:12px;word-break:break-all}
+.ann .rel{font-family:ui-monospace,Consolas,monospace;font-size:12px;overflow-wrap:anywhere}
+.ann td.tact{text-align:right;white-space:nowrap;width:1%}
+.ann.dec .rel{width:40%}.ann.dec .imdb{width:18%}
 .ann .hit{color:var(--ok)}.ann .miss{color:var(--mute)}.ann .odd{color:var(--warn)}.ann .bad{color:var(--err)}.ann .nw{white-space:nowrap}
 .lfilter{display:flex;gap:8px;align-items:center;margin-bottom:14px}
 .lstat{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin-bottom:16px;font-size:13px}
@@ -156,23 +158,30 @@ h3.lh{font-size:14px;margin:22px 0 8px;display:flex;gap:12px;align-items:baselin
 {{if .Err}}<div class="errbox">{{.Err}}</div>{{end}}
 <h3 class="lh" style="display:flex;align-items:baseline;gap:10px">Entscheidungen <span class="mute" style="font-weight:400;font-size:12.5px">neueste zuerst · 20 je Seite</span>
 {{if .Ready}}<form method="post" action="/bestand/clear" style="margin-left:auto" onsubmit="return confirm('Alle übersprungenen Einträge aus der Liste löschen? Geladene bleiben – sie sind das Gedächtnis für die Dupe-Regeln.')"><button class="link" title="übersprungene Einträge löschen">Liste leeren</button></form>{{end}}</h3>
-<div class="lfilter"><form method="get" action="/" class="lfilter" style="margin:0"><input type="hidden" name="tab" value="bestand">
+<div class="lfilter"><form method="get" action="/" class="lfilter" style="margin:0"><input type="hidden" name="tab" value="bestand">{{if .FQ}}<input type="hidden" name="fq" value="{{.FQ}}">{{end}}{{if gt .FPage 1}}<input type="hidden" name="fp" value="{{.FPage}}">{{end}}
 <select name="bf" onchange="this.form.submit()"><option value="">alle</option><option value="load"{{if eq .Filter "load"}} selected{{end}}>geladen</option><option value="skip"{{if eq .Filter "skip"}} selected{{end}}>übersprungen</option></select>
 <input name="bq" value="{{.Q}}" placeholder="Release, Titel oder tt…" style="width:260px"><button>suchen</button></form></div>
-{{if .Decisions}}{{$can := .CanForce}}<table class="ann"><tr><th>Zeit</th><th>Release</th><th>Entscheidung</th><th>IMDb</th></tr>
-{{range .Decisions}}<tr><td class="nw">{{ago .When}}</td><td class="rel">{{.Name}}<br><span class="miss">{{.Section}}</span></td>
-<td class="{{if eq .Action "skip"}}miss{{else if eq .Status "failed"}}bad{{else}}hit{{end}}">{{if eq .Action "skip"}}übersprungen{{else if eq .Action "upgrade"}}Upgrade{{else if eq .Action "repack"}}REPACK{{else}}geladen{{end}}{{if eq .Status "failed"}} (fehlgeschlagen){{end}}<br><span class="miss" style="font-size:12px">{{.Reason}}</span>
-{{if and $can (eq .Action "skip")}}<br><button type="button" class="force" style="margin-top:5px" data-name="{{.Name}}" data-series="{{if .Series}}1{{end}}" data-season="{{.Season}}" data-episode="{{.Episode}}" data-genres="{{.AddGenres}}">trotzdem laden …</button>{{end}}</td>
-<td class="nw">{{if .TConst}}<a href="https://www.imdb.com/title/{{.TConst}}/" target="_blank" rel="noopener">{{if .IMDbName}}{{.IMDbName}}{{else}}{{.TConst}}{{end}}</a>{{if .Votes}}<br>★ {{.Rating}} <span class="miss">({{.Votes}})</span>{{end}}{{if .Genres}}<br><span class="miss">{{.Genres}}</span>{{end}}{{else}}<span class="miss">–</span>{{end}}</td></tr>{{end}}</table>
-{{if or .PrevPage .NextPage}}<div class="pager">{{if .PrevPage}}<a href="/?tab=bestand&bf={{.Filter}}&bq={{.Q}}&bp={{.PrevPage}}">« neuer</a>{{else}}<span class="mute">« neuer</span>{{end}}
+{{if .Decisions}}{{$can := .CanForce}}<table class="ann dec"><tr><th>Zeit</th><th>Release</th><th>IMDb</th><th>Status</th><th></th></tr>
+{{range .Decisions}}<tr><td class="nw">{{ago .When}}</td>
+<td class="rel">{{relname .Name}}<br><span class="miss">{{.Section}}</span></td>
+<td class="imdb">{{if .TConst}}<a href="https://www.imdb.com/title/{{.TConst}}/" target="_blank" rel="noopener">{{if .IMDbName}}{{.IMDbName}}{{else}}{{.TConst}}{{end}}</a>{{if .Votes}}<br>★ {{.Rating}} <span class="miss">({{.Votes}})</span>{{end}}{{if .Genres}}<br><span class="miss">{{.Genres}}</span>{{end}}{{else}}<span class="miss">–</span>{{end}}</td>
+<td class="{{if eq .Action "skip"}}miss{{else if eq .Status "failed"}}bad{{else}}hit{{end}}">{{if eq .Action "skip"}}übersprungen{{else if eq .Action "upgrade"}}Upgrade{{else if eq .Action "repack"}}REPACK{{else}}geladen{{end}}{{if eq .Status "failed"}} (fehlgeschlagen){{end}}<br><span class="miss" style="font-size:12px">{{.Reason}}</span></td>
+<td class="tact">{{if and $can (eq .Action "skip")}}<button type="button" class="force" data-name="{{.Name}}" data-series="{{if .Series}}1{{end}}" data-season="{{.Season}}" data-episode="{{.Episode}}" data-genres="{{.AddGenres}}">trotzdem laden …</button>{{end}}</td></tr>{{end}}</table>
+{{if or .PrevPage .NextPage}}<div class="pager">{{if .PrevPage}}<a href="{{.DecURL .PrevPage}}">« neuer</a>{{else}}<span class="mute">« neuer</span>{{end}}
 <span class="mute">Seite {{.Page}}</span>
-{{if .NextPage}}<a href="/?tab=bestand&bf={{.Filter}}&bq={{.Q}}&bp={{.NextPage}}">älter »</a>{{else}}<span class="mute">älter »</span>{{end}}</div>{{end}}
-{{else if .Ready}}<div class="empty">{{if gt .Page 1}}Keine weiteren Einträge. <a href="/?tab=bestand&bf={{.Filter}}&bq={{.Q}}">zur ersten Seite</a>{{else}}Noch keine Entscheidungen{{if or .Filter .Q}} für diesen Filter{{end}}.{{end}}</div>{{end}}
+{{if .NextPage}}<a href="{{.DecURL .NextPage}}">älter »</a>{{else}}<span class="mute">älter »</span>{{end}}</div>{{end}}
+{{else if .Ready}}<div class="empty">{{if gt .Page 1}}Keine weiteren Einträge. <a href="{{.DecURL 1}}">zur ersten Seite</a>{{else}}Noch keine Entscheidungen{{if or .Filter .Q}} für diesen Filter{{end}}.{{end}}</div>{{end}}
 <h3 class="lh">Serien-Liste <span class="mute" style="font-weight:400;font-size:12.5px">{{if .ListOnly}}<span class="warn">aktiv</span>: nur diese Serien werden geladen, mit allen Staffeln{{else}}verfolgte Serien, werden komplett geladen – als Erlaubt-Liste: Einstellungen → Bestand{{end}}</span></h3>
-<div class="lfilter"><form method="post" action="/bestand/follow" class="lfilter" style="margin:0"><input name="titel" placeholder="Serientitel wie im Release, z.B. The Last of Us" style="width:320px" required><input name="imdb" placeholder="tt… (optional)" style="width:130px"><button>hinzufügen</button></form>
+<div class="lfilter"><form method="post" action="/bestand/follow" class="lfilter" style="margin:0"><input name="titel" placeholder="Serientitel wie im Release, z.B. The Last of Us" style="width:320px" required><input name="imdb" placeholder="tt… (optional)" style="width:130px"><input type="hidden" name="back" value="{{.Back}}"><button>hinzufügen</button></form>
 {{if .St.PlexLast.IsZero}}{{else}}<form method="post" action="/bestand/follow" style="margin-left:auto" onsubmit="return confirm('Alle Serien aus Plex in die Liste übernehmen?')"><input type="hidden" name="plex" value="1"><button title="alle Serien aus dem Plex-Bestand übernehmen">Serien aus Plex übernehmen</button></form>{{end}}</div>
+<div class="lfilter"><form method="get" action="/" class="lfilter" style="margin:0"><input type="hidden" name="tab" value="bestand">{{if .Filter}}<input type="hidden" name="bf" value="{{.Filter}}">{{end}}{{if .Q}}<input type="hidden" name="bq" value="{{.Q}}">{{end}}{{if gt .Page 1}}<input type="hidden" name="bp" value="{{.Page}}">{{end}}
+<input name="fq" value="{{.FQ}}" placeholder="Serie oder tt… suchen" style="width:260px"><button>suchen</button>{{if .FQ}} <a href="{{.FolAllURL}}">alle</a>{{end}}</form>
+<span class="mute" style="font-size:12.5px">{{.FTotal}} {{if .FQ}}Treffer{{else}}Serien{{end}}</span></div>
 {{if .Follows}}<table class="ann"><tr><th>Serie</th><th>IMDb</th><th>seit</th><th></th></tr>
 {{range .Follows}}<tr><td>{{.Title}}</td><td>{{if .TConst}}<a href="https://www.imdb.com/title/{{.TConst}}/" target="_blank" rel="noopener">{{.TConst}}</a>{{else}}<span class="miss">–</span>{{end}}</td><td class="nw">{{ago .Since}}</td>
-<td><form method="post" action="/bestand/follow" onsubmit="return confirm('{{.Title}} nicht mehr verfolgen?')"><input type="hidden" name="weg" value="{{.Norm}}"><button class="link">✕</button></form></td></tr>{{end}}</table>
-{{else if .Ready}}<div class="empty">{{if .ListOnly}}Liste leer – es werden keine Serien geladen.{{else}}Noch keine verfolgten Serien. Serien, die schon in Plex sind, gelten automatisch als bekannt.{{end}}</div>{{end}}
+<td class="tact"><form method="post" action="/bestand/follow" onsubmit="return confirm('{{.Title}} nicht mehr verfolgen?')"><input type="hidden" name="weg" value="{{.Norm}}"><input type="hidden" name="back" value="{{$.B.Back}}"><button class="link">✕</button></form></td></tr>{{end}}</table>
+{{if gt .FPages 1}}<div class="pager">{{if .FPrev}}<a href="{{.FolURL .FPrev}}">«</a>{{else}}<span class="mute">«</span>{{end}}
+{{$fp := .FPage}}{{range .FolPages}}{{if eq . $fp}}<b>{{.}}</b>{{else}}<a href="{{$.B.FolURL .}}">{{.}}</a>{{end}} {{end}}
+{{if .FNext}}<a href="{{.FolURL .FNext}}">»</a>{{else}}<span class="mute">»</span>{{end}}</div>{{end}}
+{{else if .Ready}}<div class="empty">{{if .FQ}}Keine Serie gefunden.{{else if .ListOnly}}Liste leer – es werden keine Serien geladen.{{else}}Noch keine verfolgten Serien. Serien, die schon in Plex sind, gelten automatisch als bekannt.{{end}}</div>{{end}}
 {{end}}{{end}}
