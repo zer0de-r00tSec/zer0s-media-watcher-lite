@@ -605,6 +605,9 @@ func hasFiles(dir string) bool {
 // transfer verschiebt die Filebot-Ausgabe ins Ziel. {plex} erzeugt eine Zwischenebene
 // (Movies/ bzw. TV Shows/), deren Inhalt direkt in dest landet – wie im alten Script.
 func (p *Pipeline) transfer(jl logger, out, dest string, overwrite bool) ([]string, error) {
+	if err := checkDest(dest, treeSize(out)); err != nil {
+		return nil, err
+	}
 	if err := os.MkdirAll(dest, 0o777); err != nil {
 		return nil, fmt.Errorf("Ziel nicht erreichbar (Mount prüfen): %w", err)
 	}

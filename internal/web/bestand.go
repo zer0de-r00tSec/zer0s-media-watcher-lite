@@ -4,9 +4,11 @@ import (
 	"context"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
+	"media-watcher/internal/config"
 	"media-watcher/internal/library"
 )
 
@@ -24,10 +26,22 @@ type bestandView struct {
 	ListOnly  bool
 	Filter    string
 	Q         string
-	Decisions []library.Decision
+	Decisions []decRow
 	Follows   []library.Follow
 	Err       string
+	// Seiten (20 Einträge je Seite)
+	Page, PrevPage, NextPage int
+	Back                     string // Filter/Suche/Seite für die Rückkehr nach einer Aktion
+	CanForce                 bool   // „trotzdem laden“ möglich (FTP an, kein Dry-Run)
 }
+
+// decRow: Entscheidung plus das, was „trotzdem laden“ anbieten kann.
+type decRow struct {
+	library.Decision
+	AddGenres string // Genres, die der Erlaubt-Liste der Section fehlen (leer = Liste aus oder nichts fehlt)
+}
+
+const bestandPageSize = 20
 
 func (s *Server) bestandData(r *http.Request) *bestandView {
 	v := &bestandView{St: s.lib.Status(), Ready: s.lib.Ready(), Filter: r.URL.Query().Get("bf"),
@@ -60,8 +74,34 @@ func (s *Server) bestandData(r *http.Request) *bestandView {
 	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 	defer cancel()
 	var err error
-	if v.Decisions, err = s.lib.Recent(ctx, v.Filter, v.Q, 200); err != nil {
+	v.Page = 1
+	if p, err := strconv.Atoi(r.URL.Query().Get("bp")); err == nil && p > 1 {
+		v.Page = p
+	}
+	back := url.Values{}
+	for _, k := range []string{"bf", "bq", "bp"} {
+		if x := r.URL.Query().Get(k); x != "" {
+			back.Set(k, x)
+		}
+	}
+	v.Back = back.Encode()
+	v.CanForce = s.dl != nil && !s.cfg.DryRun
+	decs, err := s.lib.Recent(ctx, v.Filter, v.Q, bestandPageSize+1, (v.Page-1)*bestandPageSize)
+	if err != nil {
 		v.Err = err.Error()
+	}
+	if len(decs) > bestandPageSize {
+		decs, v.NextPage = decs[:bestandPageSize], v.Page+1
+	}
+	if v.Page > 1 {
+		v.PrevPage = v.Page - 1
+	}
+	for _, d := range decs {
+		row := decRow{Decision: d}
+		if d.Action == "skip" {
+			row.AddGenres = strings.Join(missingGenres(s.cfg.Library.RulesFor(d.Section).AllowGenres, d.Genres), ", ")
+		}
+		v.Decisions = append(v.Decisions, row)
 	}
 	if v.Follows, err = s.lib.Follows(ctx); err != nil && v.Err == "" {
 		v.Err = err.Error()
@@ -70,7 +110,159 @@ func (s *Server) bestandData(r *http.Request) *bestandView {
 }
 
 func (s *Server) bestandBack(w http.ResponseWriter, r *http.Request, msg string) {
-	http.Redirect(w, r, "/?tab=bestand&msg="+url.QueryEscape(msg), http.StatusSeeOther)
+	q, _ := url.ParseQuery(r.FormValue("back"))
+	q.Set("tab", "bestand")
+	q.Set("msg", msg)
+	http.Redirect(w, r, "/?"+q.Encode(), http.StatusSeeOther)
+}
+
+// missingGenres: Genres des Titels, die in einer aktiven Erlaubt-Liste fehlen.
+// Ist die Liste leer (alle Genres erlaubt), gibt es nichts hinzuzufügen.
+func missingGenres(allow []string, genres string) []string {
+	if len(allow) == 0 || genres == "" {
+		return nil
+	}
+	have := map[string]bool{}
+	for _, g := range allow {
+		have[strings.ToLower(strings.TrimSpace(g))] = true
+	}
+	var out []string
+	for _, g := range strings.Split(genres, ",") {
+		if g = strings.TrimSpace(g); g != "" && !have[strings.ToLower(g)] {
+			have[strings.ToLower(g)] = true
+			out = append(out, g)
+		}
+	}
+	return out
+}
+
+// bestandClear leert die Liste der übersprungenen Entscheidungen.
+func (s *Server) bestandClear(w http.ResponseWriter, r *http.Request) {
+	if s.lib == nil {
+		http.NotFound(w, r)
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
+	defer cancel()
+	n, err := s.lib.ClearSkipped(ctx)
+	if err != nil {
+		s.bestandBack(w, r, "Fehler: "+err.Error())
+		return
+	}
+	s.log.Info("Bestand: übersprungene Einträge gelöscht", "anzahl", n)
+	http.Redirect(w, r, "/?tab=bestand&msg="+url.QueryEscape(formatInt(n)+" übersprungene Einträge gelöscht – geladene bleiben (Dupe-Gedächtnis)."), http.StatusSeeOther)
+}
+
+// bestandForce: „trotzdem laden“ – nur diese Folge/diesen Film oder die ganze Staffel,
+// optional Serie verfolgen und Genres in die Erlaubt-Liste aufnehmen.
+func (s *Server) bestandForce(w http.ResponseWriter, r *http.Request) {
+	if s.lib == nil {
+		http.NotFound(w, r)
+		return
+	}
+	if s.dl == nil {
+		s.bestandBack(w, r, "FTP ist aus – trotzdem laden geht nur mit dem Download-Teil.")
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Minute)
+	defer cancel()
+	name := r.FormValue("name")
+	d, ok, err := s.lib.Decision(ctx, name)
+	if err != nil || !ok {
+		s.bestandBack(w, r, "Eintrag nicht gefunden: "+name)
+		return
+	}
+	var msgs []string
+
+	if err := s.dl.ForceLoad(d.Section, d.Name, "von Hand: trotzdem laden"); err != nil {
+		s.bestandBack(w, r, d.Name+": "+err.Error())
+		return
+	}
+	msgs = append(msgs, "lädt "+d.Name)
+
+	if d.Series && r.FormValue("scope") == "season" {
+		more, err := s.dl.SeasonReleases(ctx, d.Section, d.Name)
+		if err != nil {
+			msgs = append(msgs, "Staffel nicht gelesen: "+err.Error())
+		}
+		var n, have, fail int
+		for _, rel := range more {
+			if h, _ := s.lib.HaveEpisode(ctx, rel, d.Section); h {
+				have++
+				continue
+			}
+			if err := s.dl.ForceLoad(d.Section, rel, "von Hand: ganze Staffel"); err != nil {
+				fail++
+				continue
+			}
+			n++
+		}
+		m := "Staffel: " + formatInt(int64(n)) + " weitere Releases"
+		if have > 0 {
+			m += ", " + formatInt(int64(have)) + " schon vorhanden"
+		}
+		if fail > 0 {
+			m += ", " + formatInt(int64(fail)) + " liefen schon/geladen"
+		}
+		msgs = append(msgs, m)
+	}
+
+	if d.Series && r.FormValue("follow") == "1" {
+		title := d.IMDbName
+		if title == "" {
+			title = d.Name
+		}
+		if err := s.lib.Follow(ctx, d.Norm, d.TConst, title); err != nil {
+			msgs = append(msgs, "Serie nicht verfolgt: "+err.Error())
+		} else {
+			msgs = append(msgs, title+" wird verfolgt")
+		}
+	}
+
+	if r.FormValue("genres") == "1" {
+		if m, err := s.addAllowGenres(d.Section, d.Genres); err != nil {
+			msgs = append(msgs, "Genres nicht gespeichert: "+err.Error())
+		} else if m != "" {
+			msgs = append(msgs, m)
+		}
+	}
+	s.log.Info("Bestand: trotzdem laden", "release", d.Name, "umfang", r.FormValue("scope"),
+		"verfolgen", r.FormValue("follow") == "1", "genres", r.FormValue("genres") == "1")
+	s.bestandBack(w, r, strings.Join(msgs, " · "))
+}
+
+// addAllowGenres nimmt die fehlenden Genres in die Erlaubt-Liste auf, die für die Section
+// gilt (eigene Regeln der Section, sonst global). Greift nach dem automatischen Übernehmen.
+func (s *Server) addAllowGenres(section, genres string) (string, error) {
+	nc, err := config.LoadFile(s.cfgPath)
+	if err != nil {
+		return "", err
+	}
+	sr, own := nc.Library.Sections[section]
+	own = own && sr.Mode == config.RulesOwn
+	var list *[]string
+	if own {
+		list = &sr.AllowGenres
+	} else {
+		list = &nc.Library.AllowGenres
+	}
+	add := missingGenres(*list, genres)
+	if len(add) == 0 {
+		return "", nil
+	}
+	*list = append(*list, add...)
+	where := "global"
+	if own {
+		nc.Library.Sections[section] = sr
+		where = "Section " + section
+	}
+	if err := config.Save(s.cfgPath, nc); err != nil {
+		return "", err
+	}
+	if s.rs != nil {
+		s.rs.Request(false)
+	}
+	return "Genres " + strings.Join(add, ", ") + " erlaubt (" + where + ")", nil
 }
 
 func (s *Server) bestandSync(w http.ResponseWriter, r *http.Request) {

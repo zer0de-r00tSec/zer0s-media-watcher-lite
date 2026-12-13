@@ -126,6 +126,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /log/clear", s.logClear)
 	mux.HandleFunc("POST /bestand/sync", s.bestandSync)
 	mux.HandleFunc("POST /bestand/follow", s.bestandFollow)
+	mux.HandleFunc("POST /bestand/force", s.bestandForce)
+	mux.HandleFunc("POST /bestand/clear", s.bestandClear)
 	mux.HandleFunc("GET /api/jobs", s.apiJobs)
 	for _, old := range []string{"/logs", "/downloads", "/config"} {
 		target := map[string]string{"/logs": "/log", "/downloads": "/", "/config": "/settings"}[old]
