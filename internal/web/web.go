@@ -2,7 +2,6 @@
 package web
 
 import (
-	"crypto/subtle"
 	"embed"
 	"html/template"
 	"log/slog"
@@ -137,30 +136,9 @@ func (s *Server) Handler() http.Handler {
 		w.Header().Set("Cache-Control", "max-age=86400")
 		w.Write(iconPNG)
 	})
+	mux.HandleFunc("GET /login", s.loginPage)
+	mux.HandleFunc("POST /login", s.loginSubmit)
+	mux.HandleFunc("POST /logout", s.logout)
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok")) })
 	return s.auth(mux)
-}
-
-func (s *Server) auth(next http.Handler) http.Handler {
-	if s.cfg.Web.Password == "" {
-		return next
-	}
-	user := s.cfg.Web.User
-	if user == "" {
-		user = "admin"
-	}
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/healthz" || r.URL.Path == "/icon.png" {
-			next.ServeHTTP(w, r)
-			return
-		}
-		u, p, ok := r.BasicAuth()
-		if !ok || subtle.ConstantTimeCompare([]byte(u), []byte(user)) != 1 ||
-			subtle.ConstantTimeCompare([]byte(p), []byte(s.cfg.Web.Password)) != 1 {
-			w.Header().Set("WWW-Authenticate", `Basic realm="media-watcher"`)
-			http.Error(w, "Anmeldung erforderlich", http.StatusUnauthorized)
-			return
-		}
-		next.ServeHTTP(w, r)
-	})
 }

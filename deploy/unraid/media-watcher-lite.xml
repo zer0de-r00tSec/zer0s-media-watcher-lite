@@ -27,7 +27,8 @@
   <Config Name="IRC Server-Passwort" Target="MW_IRC_PASS" Default="" Mode="" Type="Variable" Display="advanced" Required="false" Mask="true"></Config>
   <Config Name="IRC NickServ-Passwort" Target="MW_IRC_NICKSERV_PASS" Default="" Mode="" Type="Variable" Display="advanced" Required="false" Mask="true"></Config>
   <Config Name="IRC FiSH-Schlüssel" Target="MW_IRC_FISH_KEY" Default="" Mode="" Type="Variable" Display="advanced" Required="false" Mask="true" Description="Blowfish-Key des Announce-Channels; für CBC cbc: voranstellen"></Config>
-  <Config Name="Web-Passwort" Target="MW_WEB_PASSWORD" Default="" Mode="" Type="Variable" Display="always" Required="false" Mask="true"></Config>
+  <Config Name="Web-Login" Target="MW_WEB_LOGIN" Default="false" Mode="" Type="Variable" Display="always" Required="false" Description="true = Anmeldeseite für die Oberfläche (braucht Web-Passwort). Standard aus.">false</Config>
+  <Config Name="Web-Passwort" Target="MW_WEB_PASSWORD" Default="" Mode="" Type="Variable" Display="always" Required="false" Mask="true" Description="nur nötig, wenn Web-Login an ist"></Config>
   <Config Name="Log-Level" Target="MW_LOG_LEVEL" Default="" Mode="" Type="Variable" Display="advanced" Required="false" Description="debug | info | warn | error – leer lassen, dann gilt die Auswahl in der Oberfläche (Log-Seite / Einstellungen)"></Config>
   <Config Name="Bestand aktiv (Override)" Target="MW_LIBRARY_ENABLED" Default="" Mode="" Type="Variable" Display="advanced" Required="false" Description="leer = Schalter in der Oberfläche (Einstellungen → Bestand); true/false = fest"></Config>
   <Config Name="Verarbeitung aktiv (Override)" Target="MW_PROCESS_ENABLED" Default="" Mode="" Type="Variable" Display="advanced" Required="false" Description="leer = Schalter in der Oberfläche (Einstellungen → Ablauf); false = reiner Downloader"></Config>

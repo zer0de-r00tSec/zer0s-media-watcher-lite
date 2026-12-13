@@ -348,6 +348,7 @@ func (s *Server) render(w http.ResponseWriter, name string, data map[string]any)
 	data["Version"] = shortVersion(s.version)
 	data["DryRun"] = s.cfg.DryRun
 	data["Page"] = name
+	data["LoginOn"] = s.loginOn()
 	data["Warnings"] = s.cfg.Warnings
 	if s.rs != nil && s.rs.Pending() {
 		data["RestartPending"] = true

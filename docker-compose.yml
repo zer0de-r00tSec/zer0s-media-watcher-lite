@@ -14,7 +14,8 @@ services:
       - MW_FTP_PORT=21
       - MW_FTP_USER=
       - MW_FTP_PASS=
-      - MW_WEB_PASSWORD=            # leer = keine Anmeldung
+      - MW_WEB_LOGIN=false          # Login für die Oberfläche (Standard aus)
+      - MW_WEB_PASSWORD=            # nur nötig, wenn MW_WEB_LOGIN=true
       - MW_LOG_LEVEL=               # debug | info | warn | error (leer = Einstellung in der Oberfläche)
       - MW_PROCESS_ENABLED=         # Modul Verarbeitung: leer = Schalter in der Oberfläche, false = reiner Downloader
       - MW_DB_HOST=                 # Bestand (MariaDB): leer = aus

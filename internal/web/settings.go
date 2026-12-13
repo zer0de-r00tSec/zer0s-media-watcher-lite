@@ -129,7 +129,7 @@ func (s *Server) settingsData(c *config.Config, errMsg, msg, testName string) ma
 		"C": c, "Profiles": profs, "Locals": locals, "ProfileNames": profNames, "Sections": secs,
 		"Presets": presets, "Locked": config.EnvLocked(), "Err": errMsg, "Msg": msg,
 		"TestName": testName, "Tests": tests, "LogLevels": config.LogLevels, "LogLevel": config.NormLogLevel(c.LogLevel),
-		"HasFTPPass": c.FTP.Password != "", "HasTGToken": c.Telegram.Token != "",
+		"HasFTPPass": c.FTP.Password != "", "HasWebPass": c.Web.Password != "", "HasTGToken": c.Telegram.Token != "",
 		"HasDBPass": c.Library.DB.Password != "", "HasPlexToken": c.Library.PlexToken != "", "HasOMDb": c.Library.OMDbKey != "",
 		"HasIRCPass": c.IRC.ServerPass != "", "HasNickServ": c.IRC.NickServPass != "", "HasFish": c.IRC.FishKey != "",
 		"DefaultNew": irc.DefaultNew, "DefaultComplete": irc.DefaultComplete,
@@ -210,6 +210,9 @@ func applyForm(c *config.Config, r *http.Request) error {
 
 	if locked["dry_run"] == "" {
 		c.DryRun = on("dry_run")
+	}
+	if locked["web_login"] == "" {
+		c.Web.Login = on("web_login")
 	}
 	if locked["process_enabled"] == "" && f.Has("process_shown") {
 		c.Process.Enabled = on("process_enabled")

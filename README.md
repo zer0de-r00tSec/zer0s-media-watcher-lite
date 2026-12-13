@@ -120,7 +120,7 @@ meiste danach in der Weboberfläche ein.
      https://raw.githubusercontent.com/zer0de-r00tSec/zer0s-media-watcher-lite/main/deploy/unraid/media-watcher-lite.xml
    ```
 2. Unraid → **Docker** → **Add Container** → oben bei *Template* `media-watcher-lite` auswählen.
-3. Ausfüllen: Ordner (Downloads, Plex-Ziele), FTP-Host/User/Passwort, Web-Passwort. → **Apply**.
+3. Ausfüllen: Ordner (Downloads, Plex-Ziele), FTP-Host/User/Passwort (Web-Login nur bei Bedarf, Standard aus). → **Apply**.
 4. Weiter mit [Kapitel 5](#5-die-ersten-schritte-danach). Der Container startet im Dry-Run.
 
 Alternativ für Docker-Compose-Fans: [`docker-compose.yml`](docker-compose.yml) anpassen und `docker compose up -d`.
