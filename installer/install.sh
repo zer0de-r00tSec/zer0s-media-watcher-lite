@@ -285,11 +285,19 @@ p_dest() { [ "$MODE" = docker ] && echo /dest || echo "$DEST_HOST"; }
 
 ask_web() {
 	head1 "Weboberfläche"
-	local u
-	u="$(mwcfg get web.user 2>/dev/null)"; u="${u:-admin}"
-	ask WEB_USER "Benutzer" "$u"
-	ask_secret MW_WEB_PASSWORD "Passwort (leer = keine Anmeldung)"
-	mwcfg set "web.user=$WEB_USER" "web.listen=:8080" >/dev/null
+	local u login
+	say "Läuft die Oberfläche nur im lokalen Netz, braucht sie keinen Login."
+	ask_yn login "Login verlangen?" "$([ "$(mwcfg get web.login 2>/dev/null)" = true ] && echo j || echo n)"
+	if [ "$login" = 1 ]; then
+		u="$(mwcfg get web.user 2>/dev/null)"; u="${u:-admin}"
+		ask WEB_USER "Benutzer" "$u"
+		ask_secret MW_WEB_PASSWORD "Passwort"
+		[ -n "$MW_WEB_PASSWORD" ] || say "Kein Passwort – Oberfläche bleibt ohne Login."
+		mwcfg set "web.login:=true" "web.user=$WEB_USER" >/dev/null
+	else
+		mwcfg set "web.login:=false" >/dev/null
+	fi
+	mwcfg set "web.listen=:8080" >/dev/null
 	[ "$MODE" = native ] && mwcfg set "web.listen=:$PORT" >/dev/null
 	return 0
 }

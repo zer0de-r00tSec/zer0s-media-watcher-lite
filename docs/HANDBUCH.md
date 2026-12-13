@@ -363,7 +363,7 @@ Ziele (`profiles.*.dest`) prüfen, Container neu starten, einen Release durchlau
 Oberfläche den Plan ansehen. Danach `dry_run: false`.
 
 Secrets gehören nicht in die Datei, sondern in die Template-Variablen:
-`MW_TELEGRAM_TOKEN`, `MW_TELEGRAM_CHAT_ID`, `MW_WEB_PASSWORD`.
+`MW_TELEGRAM_TOKEN`, `MW_TELEGRAM_CHAT_ID`, `MW_WEB_PASSWORD` (nur mit `MW_WEB_LOGIN=true`).
 
 ---
 
@@ -383,6 +383,12 @@ danach übernommen – oder sofort per „Jetzt übernehmen“ (unterbrochene Jo
 Passwörter und Tokens stehen nie in `config.json`, sie kommen nur aus den Variablen
 (`MW_FTP_PASS`, `MW_TELEGRAM_TOKEN`, `MW_WEB_PASSWORD`). Ist eine Einstellung per Variable festgelegt
 (z.B. `MW_FTP_ENABLED`), ist das Feld in der Oberfläche gesperrt – Variable leer lassen, dann gilt der Schalter.
+
+**Login für die Oberfläche** ist optional und standardmäßig **aus** (die Oberfläche läuft lokal).
+Einschalten unter *Einstellungen → Ablauf → Oberfläche* („Login verlangen“) oder per `MW_WEB_LOGIN=true`;
+dazu muss `MW_WEB_PASSWORD` gesetzt sein (Benutzer `web.user`, Standard `admin`). Dann gibt es eine normale
+Anmeldeseite mit Sitzung (30 Tage, Abmelden oben rechts) statt eines Browser-Popups. Skripte können
+weiter `curl -u admin:PASS` nutzen. Ohne Passwort bleibt die Oberfläche offen (Hinweis oben).
 
 Im **Dry-Run** fragt der FTP-Teil die Site trotzdem ab und zeigt unter *Downloads*, was er laden
 **würde** – geladen wird nichts.

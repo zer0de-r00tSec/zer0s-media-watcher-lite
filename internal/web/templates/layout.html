@@ -39,7 +39,7 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;color:#c9d3df}
 {{if .DryRun}}<span class="pill warn">DRY-RUN</span>{{end}}
 {{if .IRCOn}}{{if .IRC.Connected}}{{if .IRC.Joined}}<span class="pill ok">IRC ● {{range $i, $c := .IRC.Joined}}{{if $i}}, {{end}}{{$c}}{{end}}</span>{{else}}<span class="pill bad" title="{{.IRC.LastErr}}">IRC ● kein Channel</span>{{end}}{{else}}<span class="pill bad" title="{{.IRC.LastErr}}">IRC getrennt</span>{{end}}{{end}}
 {{if .FTPOn}}{{if .PollErr}}<span class="pill bad" title="{{.PollErr}}">FTP Fehler</span>{{else}}<span class="pill ok">FTP</span>{{end}}{{else}}<span class="pill">FTP aus</span>{{end}}
-<span class="pill">{{.Version}}</span></div>
+<span class="pill">{{.Version}}</span>{{if .LoginOn}}<form method="post" action="/logout"><button class="link" title="Abmelden">Abmelden</button></form>{{end}}</div>
 </div></header><main>
 {{range .Warnings}}<div class="warnbox">⚠ {{.}}</div>{{end}}
 {{if .RestartPending}}<div class="warnbox">Neue Einstellungen warten auf laufende Downloads/Encodes. <form method="post" action="/settings/restart"><button>Jetzt übernehmen</button></form></div>{{end}}

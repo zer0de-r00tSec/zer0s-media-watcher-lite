@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anmelden – media-watcher</title>
+<link rel="icon" type="image/png" href="/icon.png">
+<style>
+:root{--bg:#14161a;--panel:#1c1f25;--line:#2a2e36;--fg:#e6e8eb;--mute:#8b929c;--acc:#5aa9e6;--err:#e05a5a}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--fg)}
+.box{width:320px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:26px 24px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:16px;margin-bottom:18px}
+label{display:block;color:var(--mute);font-size:12.5px;margin-bottom:12px}
+input{display:block;width:100%;margin-top:4px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:5px;padding:7px 9px;font:inherit}
+input:focus{outline:none;border-color:var(--acc)}
+button{width:100%;margin-top:6px;background:var(--acc);border:1px solid var(--acc);color:#000;font:inherit;font-weight:600;border-radius:5px;padding:8px;cursor:pointer}
+.err{background:#432325;color:var(--err);padding:7px 10px;border-radius:6px;margin-bottom:14px}
+.v{margin-top:14px;text-align:center;color:var(--mute);font-size:11.5px}
+</style></head><body>
+<form class="box" method="post" action="/login">
+<div class="brand"><img src="/icon.png" width="26" height="26" alt="">media-watcher</div>
+{{if .Err}}<div class="err">{{.Err}}</div>{{end}}
+<input type="hidden" name="next" value="{{.Next}}">
+<label>Benutzer<input name="user" value="{{.User}}" autocomplete="username" autofocus required></label>
+<label>Passwort<input type="password" name="password" autocomplete="current-password" required></label>
+<button type="submit">Anmelden</button>
+<div class="v">{{.Version}}</div>
+</form>
+</body></html>

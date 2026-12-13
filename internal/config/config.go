@@ -390,7 +390,10 @@ type LibraryDB struct {
 }
 
 type Web struct {
-	Listen   string `json:"listen"`
+	Listen string `json:"listen"`
+	// Login: Anmeldeseite für die Oberfläche (Standard aus – läuft nur lokal).
+	// Greift nur mit Passwort (MW_WEB_PASSWORD). Override: MW_WEB_LOGIN.
+	Login    bool   `json:"login"`
 	User     string `json:"user"`
 	Password string `json:"password"`
 }
@@ -569,6 +572,11 @@ func ApplyEnv(c *Config) {
 	if v := os.Getenv("MW_WEB_PASSWORD"); v != "" {
 		c.Web.Password = v
 	}
+	if v := os.Getenv("MW_WEB_LOGIN"); v != "" {
+		if b, err := strconv.ParseBool(v); err == nil {
+			c.Web.Login = b
+		}
+	}
 	if v := os.Getenv("MW_FTP_HOST"); v != "" {
 		c.FTP.Host = v
 	}
@@ -675,6 +683,9 @@ func (c *Config) Validate() error {
 	}
 	if proc {
 		errs = append(errs, c.validateProcess()...)
+	}
+	if c.Web.Login && c.Web.Password == "" {
+		c.Warnings = append(c.Warnings, "Login ist eingeschaltet, aber kein Passwort gesetzt (MW_WEB_PASSWORD) – Oberfläche bleibt ohne Anmeldung.")
 	}
 	if c.FTP.Enabled {
 		f := &c.FTP
@@ -850,7 +861,7 @@ func (c *Config) Clone() *Config {
 // (die Web-Oberfläche kann sie dann nicht ändern).
 func EnvLocked() map[string]string {
 	m := map[string]string{}
-	for k, v := range map[string]string{"ftp_enabled": "MW_FTP_ENABLED", "process_enabled": "MW_PROCESS_ENABLED", "dry_run": "MW_DRY_RUN",
+	for k, v := range map[string]string{"ftp_enabled": "MW_FTP_ENABLED", "process_enabled": "MW_PROCESS_ENABLED", "dry_run": "MW_DRY_RUN", "web_login": "MW_WEB_LOGIN",
 		"ftp_host": "MW_FTP_HOST", "ftp_port": "MW_FTP_PORT", "ftp_user": "MW_FTP_USER", "log_level": "MW_LOG_LEVEL",
 		"library_enabled": "MW_LIBRARY_ENABLED", "db_host": "MW_DB_HOST", "db_port": "MW_DB_PORT", "db_user": "MW_DB_USER",
 		"db_name": "MW_DB_NAME", "plex_url": "MW_PLEX_URL"} {

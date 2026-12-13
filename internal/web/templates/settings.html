@@ -135,6 +135,11 @@ table{width:100%;border-collapse:collapse;margin-top:10px}td,th{text-align:left;
 <label>Ziel existiert<select name="conflict"><option value="skip" {{if eq $c.Transfer.Conflict "skip"}}selected{{end}}>stoppen</option><option value="overwrite" {{if eq $c.Transfer.Conflict "overwrite"}}selected{{end}}>überschreiben</option></select></label>{{end}}
 </div></div>
 {{if $c.Process.Enabled}}
+<div class="card"><h3>Oberfläche</h3><div class="g">
+<label class="cb"><input type="checkbox" name="web_login" value="1" {{if $c.Web.Login}}checked{{end}} {{if index $locked "web_login"}}disabled title="festgelegt per {{index $locked "web_login"}}"{{end}}>Login verlangen</label>
+<label>Benutzer<input value="{{if $c.Web.User}}{{$c.Web.User}}{{else}}admin{{end}}" disabled></label>
+<label>Passwort<input value="{{if .HasWebPass}}✔ aus MW_WEB_PASSWORD{{else}}fehlt: MW_WEB_PASSWORD{{end}}" disabled></label>
+</div><p class="hint">Standard aus – im lokalen Netz braucht es keinen Schutz. An = normale Anmeldeseite (Sitzung 30 Tage), Passwort nur per Variable.</p></div>
 <div class="card"><h3>Untertitel</h3><div class="g">
 <label class="cb"><input type="checkbox" name="subs_forced" value="1" {{if $c.Subs.ForcedOnly}}checked{{end}}>nur Forced</label>
 <label>Sprachen<input name="subs_langs" value="{{range $i, $l := $c.Subs.Langs}}{{if $i}}, {{end}}{{$l}}{{end}}"></label>
