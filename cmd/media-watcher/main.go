@@ -78,7 +78,7 @@ func main() {
 	if f, err := ring.Persist(logFile, 10<<20); err == nil {
 		sinks = append(sinks, f)
 	}
-	log := slog.New(slog.NewTextHandler(io.MultiWriter(sinks...), &slog.HandlerOptions{Level: level}))
+	log := slog.New(logbuf.NewHandler(io.MultiWriter(sinks...), level))
 
 	// Erster Start: Beispiel-Config anlegen (dry_run ist dort aktiv -> nichts passiert)
 	if _, err := os.Stat(*cfgPath); os.IsNotExist(err) {

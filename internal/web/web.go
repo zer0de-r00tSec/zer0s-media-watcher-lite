@@ -130,6 +130,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /settings", s.settingsPage)
 	mux.HandleFunc("POST /settings", s.settingsSave)
 	mux.HandleFunc("POST /settings/restart", s.settingsRestart)
+	mux.HandleFunc("POST /telegram/test", s.telegramTest)
 	mux.HandleFunc("POST /retry", s.retry)
 	mux.HandleFunc("POST /forget", s.forget)
 	mux.HandleFunc("POST /check", s.check)

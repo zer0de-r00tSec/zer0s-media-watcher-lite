@@ -2,6 +2,7 @@ package web
 
 import (
 	"encoding/json"
+	"media-watcher/internal/logbuf"
 	"net/http"
 	"net/url"
 	"sort"
@@ -288,7 +289,7 @@ func (s *Server) logsPage(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Query().Get("all") != "1" && config.NormLogLevel(s.cfg.LogLevel) != "debug" {
 		var f []string
 		for _, l := range lines {
-			if !strings.Contains(l, "level=DEBUG") {
+			if logbuf.Level(l) != "DEBUG" {
 				f = append(f, l)
 			}
 		}
