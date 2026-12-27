@@ -1,12 +1,15 @@
 package web
 
 import (
+	"context"
 	"fmt"
+	"media-watcher/internal/notify"
 	"net/http"
 	"net/url"
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"media-watcher/internal/config"
 	"media-watcher/internal/fetch"
@@ -490,4 +493,18 @@ func splitList(s string) []string {
 		}
 	}
 	return out
+}
+
+// telegramTest: Testnachricht mit dem laufenden Token und der Chat-ID (auch wenn Telegram aus ist).
+func (s *Server) telegramTest(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
+	defer cancel()
+	msg := "Testnachricht verschickt – schau in Telegram nach."
+	if err := notify.New(s.cfg.Telegram, s.log).Test(ctx); err != nil {
+		msg = "Testnachricht fehlgeschlagen: " + err.Error()
+		s.log.Warn("Telegram-Test fehlgeschlagen", "err", err)
+	} else {
+		s.log.Info("Telegram-Testnachricht verschickt")
+	}
+	http.Redirect(w, r, "/settings?t=notify&msg="+url.QueryEscape(msg), http.StatusSeeOther)
 }

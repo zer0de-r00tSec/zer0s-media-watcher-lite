@@ -192,8 +192,13 @@ func behalten(zeilen []string, grenze time.Time) []string {
 	return zeilen
 }
 
-// zeitstempel liest "time=…" am Zeilenanfang (slog TextHandler).
+// zeitstempel liest die Zeit am Zeilenanfang: "27.12.2026 21:25:00 …" (Handler) oder
+// "time=…" (altes Format des slog-TextHandlers, steht ggf. noch in media-watcher.log).
 func zeitstempel(z string) (time.Time, bool) {
+	if len(z) >= len(ZeitFormat) && z[0] >= '0' && z[0] <= '9' {
+		t, err := time.ParseInLocation(ZeitFormat, z[:len(ZeitFormat)], time.Local)
+		return t, err == nil
+	}
 	if !strings.HasPrefix(z, "time=") {
 		return time.Time{}, false
 	}

@@ -226,11 +226,15 @@ Die <b>Art</b> legt fest, wie Releases der Section im Bestand zählen: Film, Fil
 <label class="cb"><input type="checkbox" name="tg_enabled" value="1" {{if $c.Telegram.Enabled}}checked{{end}}>Fehler melden</label>
 <label class="cb"><input type="checkbox" name="tg_success" value="1" {{if $c.Telegram.NotifySuccess}}checked{{end}}>auch Erfolge</label>
 <label>Token<input value="{{if .HasTGToken}}✔ aus MW_TELEGRAM_TOKEN{{else}}fehlt: MW_TELEGRAM_TOKEN{{end}}" disabled></label>
-</div></div>
+<label>Chat-ID<input value="{{if $c.Telegram.ChatID}}{{$c.Telegram.ChatID}}{{else}}fehlt: MW_TELEGRAM_CHAT_ID{{end}}" disabled></label>
+</div>
+<p style="margin:10px 0 0"><button type="submit" form="tgtest" {{if not .HasTGToken}}disabled title="erst MW_TELEGRAM_TOKEN setzen"{{end}}>Testnachricht senden</button>
+<span class="mute"> schickt sofort eine Nachricht an die Chat-ID – auch wenn „Fehler melden“ aus ist. Ungespeicherte Änderungen zählen dafür nicht.</span></p></div>
 </div>
 
 <div class="save"><button class="primary">Speichern</button><span class="mute">{{if .Busy}}läuft gerade etwas – wird danach übernommen{{else}}wird sofort übernommen{{end}}</span></div>
 </form>
+<form id="tgtest" method="post" action="/telegram/test"></form>
 <script>
 (function(){
  var q=new URLSearchParams(location.search), t=q.get('t')||location.hash.slice(1)||'sections';
